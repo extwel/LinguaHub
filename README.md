@@ -32,13 +32,86 @@ LinguaHub — онлайн-рынок языковых курсов,
 
 ## Quick start
 
-Проверка проекта:
+### Requirements
+
+- Java 17
+- Maven
+- Git
+
+### Build and verification
 
     mvn clean verify
 
-Запуск приложения:
+### Repository selection
 
-    mvn exec:java -Dexec.mainClass=kz.kaznaru.capstone.App
+Приложение поддерживает две реализации CourseRepository:
+
+| Mode | Repository | Storage |
+|---|---|---|
+| memory | InMemoryCourseRepository | Оперативная память |
+| file | FileCourseRepository | CSV-файл |
+
+Выбор реализации выполняется в App (Composition Root).
+Пакет service не зависит от конкретного хранилища.
+
+### Memory mode
+
+Запуск по умолчанию:
+
+    mvn exec:java "-Dexec.mainClass=kz.kaznaru.capstone.App"
+
+Явный выбор режима memory:
+
+    mvn exec:java "-Dexec.mainClass=kz.kaznaru.capstone.App" "-Dexec.args=memory"
+
+После перезапуска начальный каталог создаётся заново.
+
+### File mode
+
+Запуск с файловым хранилищем:
+
+    mvn exec:java "-Dexec.mainClass=kz.kaznaru.capstone.App" "-Dexec.args=file"
+
+Путь к файлу по умолчанию:
+
+    data/courses.csv
+
+Запуск с пользовательским путём:
+
+    mvn exec:java "-Dexec.mainClass=kz.kaznaru.capstone.App" "-Dexec.args=file data/custom-courses.csv"
+
+Начальные курсы добавляются только в пустое хранилище.
+
+При повторном запуске каталог загружается из CSV-файла.
+Существующие данные не перезаписываются.
+
+Файлы данных исключены из Git через .gitignore.
+
+### Persistence scope
+
+FileCourseRepository сохраняет каталог курсов.
+
+Корзина, покупки, прогресс обучения и сертификаты
+по-прежнему хранятся в оперативной памяти.
+
+Основной пользовательский сценарий работает
+в обоих режимах в рамках одной сессии приложения.
+
+### Repository testing
+
+CourseRepositoryContractTest определяет общий контракт
+для реализаций Repository.
+
+RepositorySelectionTest проверяет выбор режима,
+начальное заполнение, сохранение данных и полный
+пользовательский сценарий в обоих режимах.
+
+    mvn "-Dtest=RepositorySelectionTest" test
+
+Полная проверка:
+
+    mvn clean verify
+
 
 ## Functionality
 
@@ -169,6 +242,9 @@ classDiagram
     SpeakingCourseFactory ..> SpeakingCourse : creates
 
     CourseRepository <|.. InMemoryCourseRepository
+    CourseRepository <|.. FileCourseRepository
+    FileCourseRepository --> InMemoryCourseRepository : delegates
+    App ..> FileCourseRepository
     CourseRepository ..> Course
     InMemoryCourseRepository --> Course : stores
 
@@ -775,6 +851,8 @@ Repository — отделение бизнес-логики
 CourseService использует интерфейс
 CourseRepository.
 
+FileCourseRepository сохраняет каталог курсов в CSV-файле и восстанавливает его после перезапуска приложения.
+
 InMemoryCourseRepository реализует этот
 интерфейс и хранит данные в памяти.
 
@@ -1171,7 +1249,7 @@ JaCoCo используется для анализа
 ## Known limitations
 
 - Платёжная система является учебной симуляцией.
-- Данные хранятся в оперативной памяти.
+- Каталог курсов поддерживает хранение в памяти и CSV-файле. Остальные пользовательские данные хранятся в оперативной памяти.
 - Proxy контролирует операции, выполняемые
   через интерфейс CourseAccess, и не является
   полноценной системой аутентификации.
