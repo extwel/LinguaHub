@@ -450,10 +450,17 @@ Repository используется для отделения бизнес-ло�
 
 - CourseRepository — интерфейс репозитория.
 - InMemoryCourseRepository — хранение курсов в памяти.
+- FileCourseRepository — хранение курсов в CSV-файле (M4).
 - CourseService — бизнес-логика работы с курсами.
 
 CourseService зависит от интерфейса CourseRepository,
 а не от конкретного способа хранения данных.
+
+Реализация выбирается параметром запуска в App
+(`memory` по умолчанию или `file [путь]`).
+Обе реализации проходят общий CourseRepositoryContractTest;
+пакет service при добавлении FileCourseRepository не изменялся.
+Решение описано в [ADR-0006](adr/0006-file-course-repository.md).
 
 Repository сохраняется как архитектурный паттерн
 и не включается в количество GoF-паттернов.
@@ -537,3 +544,4 @@ PurchaseTest, AppTest и EndToEndTest.
 - [ADR-0003: Layered Architecture](adr/0003-template.md)
 - [ADR-0004: Pattern Audit](adr/0004-pattern-audit.md)
 - [ADR-0005: Advanced Patterns](adr/0005-advanced-patterns.md)
+- [ADR-0006: Second Repository — File Storage](adr/0006-file-course-repository.md)
