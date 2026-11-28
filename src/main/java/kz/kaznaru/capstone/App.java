@@ -16,8 +16,6 @@ import kz.kaznaru.capstone.domain.CourseAccess;
 import kz.kaznaru.capstone.domain.CourseFactory;
 import kz.kaznaru.capstone.domain.CourseProgress;
 import kz.kaznaru.capstone.domain.CourseRepository;
-import kz.kaznaru.capstone.domain.Discount;
-import kz.kaznaru.capstone.domain.DiscountType;
 import kz.kaznaru.capstone.domain.ExamPrepCourseFactory;
 import kz.kaznaru.capstone.domain.LanguageCourseFactory;
 import kz.kaznaru.capstone.domain.Lesson;
@@ -197,7 +195,7 @@ public class App {
             System.out.println("1. Добавить курс в корзину");
             System.out.println("2. Посмотреть корзину");
             System.out.println("3. Удалить курс из корзины");
-            System.out.println("4. Применить скидку");
+            System.out.println("4. Применить промокод");
             System.out.println("5. Отменить скидку");
             System.out.println("6. Применить подарочный сертификат");
             System.out.println("7. Оформить покупку");
@@ -279,6 +277,13 @@ public class App {
                                                 cartService.getDiscountAmount())
                         );
 
+
+                        // FIX-05: показываем применённый промокод
+
+                        cartService.getAppliedPromoCode().ifPresent(code ->
+
+                                System.out.println("Промокод: " + code));
+
                         System.out.println(
                                 "Подарочный сертификат: "
                                         + formatPrice(
@@ -346,47 +351,19 @@ public class App {
                             break;
                         }
 
-                        System.out.println("\nВыберите тип скидки:");
-                        System.out.println("1. Процентная скидка");
-                        System.out.println("2. Фиксированная скидка");
-                        System.out.print("Ваш выбор: ");
+                        // FIX-05: клиент вводит только промокод,
+                        // тип и размер скидки задаёт система
+                        System.out.print("Введите промокод: ");
 
-                        String discountChoice = scanner.nextLine();
+                        String promoCode = scanner.nextLine();
 
-                        DiscountType type;
-
-                        if (discountChoice.equals("1")) {
-
-                            type = DiscountType.PERCENTAGE;
-
-                            System.out.print(
-                                    "Введите процент скидки: ");
-
-                        } else if (discountChoice.equals("2")) {
-
-                            type = DiscountType.FIXED;
-
-                            System.out.print(
-                                    "Введите сумму скидки в KZT: ");
-
-                        } else {
-
-                            System.out.println(
-                                    "Неизвестный тип скидки.");
-
-                            break;
-                        }
-
-                        BigDecimal value =
-                                new BigDecimal(scanner.nextLine().trim());
-
-                        Discount discount =
-                                new Discount(type, value);
-
-                        cartService.applyDiscount(discount);
+                        cartService.applyPromoCode(promoCode);
 
                         System.out.println(
-                                "Скидка успешно применена!");
+                                "Скидка успешно применена по промокоду "
+                                        + cartService.getAppliedPromoCode()
+                                                .orElse(promoCode.trim())
+                                        + "!");
 
                         System.out.println(
                                 "Размер скидки: "
@@ -399,11 +376,6 @@ public class App {
                                         + formatPrice(
                                                 cartService.getFinalPrice())
                         );
-
-                    } catch (NumberFormatException e) {
-
-                        System.out.println(
-                                "Ошибка: введите корректное число.");
 
                     } catch (IllegalArgumentException e) {
 
