@@ -33,8 +33,10 @@ public class GiftCertificate {
     }
 
     public void use() {
+        // FIX-03 (B6): повторное использование — ошибка состояния
+        // сертификата, а не входных данных.
         if (used) {
-            throw new IllegalArgumentException(
+            throw new IllegalStateException(
                     "Сертификат уже использован");
         }
 

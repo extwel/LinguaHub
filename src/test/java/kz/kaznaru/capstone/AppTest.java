@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
@@ -156,5 +157,78 @@ class AppTest {
         // Завершение программы
         assertTrue(result.contains(
                 "Спасибо за использование LinguaHub"));
+    }
+
+    // FIX-03 (B6): IllegalStateException для использованного сертификата
+    // не должен завершать консольное приложение.
+    @Test
+    void shouldReportUsedCertificateWithoutStoppingApplication() throws Exception {
+
+        InputStream originalIn = System.in;
+        PrintStream originalOut = System.out;
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        String input = String.join("\n",
+                "English",
+                "Beginner",
+
+                // Добавление курса
+                "1", "1",
+
+                // Сертификат, который уже использован
+                "6", "USED1000",
+
+                // Приложение продолжает работу: действующий сертификат
+                "6", "GIFT5000",
+
+                // Покупка
+                "7", "1",
+
+                // Повторное использование списанного сертификата
+                "1", "2",
+                "6", "GIFT5000",
+
+                "0"
+        ) + "\n";
+
+        try {
+            System.setIn(new ByteArrayInputStream(
+                    input.getBytes(StandardCharsets.UTF_8)
+            ));
+
+            System.setOut(new PrintStream(output, true, "UTF-8"));
+
+            App.main(new String[0]);
+
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+
+        String result = output.toString("UTF-8");
+
+        assertEquals(2, countOccurrences(result,
+                "Ошибка: Сертификат уже использован"), result);
+
+        assertTrue(result.contains("Сертификат успешно применён"), result);
+
+        assertTrue(result.contains("Покупка успешно подтверждена"), result);
+
+        assertTrue(result.contains(
+                "Спасибо за использование LinguaHub"), result);
+    }
+
+    private static int countOccurrences(String text, String fragment) {
+
+        int count = 0;
+        int index = text.indexOf(fragment);
+
+        while (index >= 0) {
+            count++;
+            index = text.indexOf(fragment, index + fragment.length());
+        }
+
+        return count;
     }
 }

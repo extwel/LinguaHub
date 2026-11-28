@@ -164,8 +164,10 @@ public class CartService {
                     "Недействительный сертификат");
         }
 
+        // FIX-03 (B6): код верный, но сертификат уже использован —
+        // это ошибка состояния, а не входных данных.
         if (certificate.isUsed()) {
-            throw new IllegalArgumentException(
+            throw new IllegalStateException(
                     "Сертификат уже использован");
         }
 

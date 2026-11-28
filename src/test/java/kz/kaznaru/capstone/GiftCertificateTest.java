@@ -77,8 +77,15 @@ class GiftCertificateTest {
 
         assertTrue(certificate.isUsed());
 
-        assertThrows(IllegalArgumentException.class,
-                certificate::use);
+        // FIX-03 (B6): повторное использование — ошибка состояния
+        IllegalStateException exception =
+                assertThrows(IllegalStateException.class,
+                        certificate::use);
+
+        assertEquals("Сертификат уже использован",
+                exception.getMessage());
+
+        assertTrue(certificate.isUsed());
     }
 
     @Test
@@ -106,8 +113,31 @@ class GiftCertificateTest {
     @Test
     void shouldRejectUsedCertificate() {
 
-        assertThrows(IllegalArgumentException.class,
+        // FIX-03 (B6): код существует, но сертификат уже использован
+        assertThrows(IllegalStateException.class,
                 () -> cartService.applyGiftCertificate("USED1000"));
+
+        assertEquals(0.0,
+                cartService.getGiftCertificateAmount());
+
+        assertEquals(25000.0,
+                cartService.getFinalPrice());
+    }
+
+    @Test
+    void shouldKeepIllegalArgumentForInvalidCertificateInput() {
+
+        // FIX-03 (B6): ошибки входных данных остаются IllegalArgumentException
+        assertThrows(IllegalArgumentException.class,
+                () -> cartService.applyGiftCertificate(""));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> cartService.applyGiftCertificate("INVALID"));
+
+        CartService emptyCartService = new CartService(new Cart());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> emptyCartService.applyGiftCertificate("GIFT5000"));
     }
 
     @Test
@@ -278,9 +308,10 @@ class GiftCertificateTest {
 
         cartService.addCourse(createSecondCourse());
 
-        IllegalArgumentException exception =
+        // FIX-03 (B6): списанный сертификат — ошибка состояния
+        IllegalStateException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        IllegalStateException.class,
                         () -> cartService.applyGiftCertificate("GIFT5000")
                 );
 
@@ -340,10 +371,14 @@ class GiftCertificateTest {
 
         cartService.addCourse(createSecondCourse());
 
-        assertThrows(
-                IllegalArgumentException.class,
+        // FIX-03 (B6): списанный сертификат — ошибка состояния
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
                 () -> cartService.applyGiftCertificate("GIFT50000")
         );
+
+        assertEquals("Сертификат уже использован",
+                exception.getMessage());
     }
 
     @Test

@@ -453,7 +453,8 @@ public class App {
                                                 cartService.getFinalPrice())
                         );
 
-                    } catch (IllegalArgumentException e) {
+                    } catch (IllegalArgumentException
+                             | IllegalStateException e) {
 
                         System.out.println(
                                 "Ошибка: " + e.getMessage());
@@ -531,7 +532,8 @@ public class App {
                             System.out.println("Покупка отменена.");
                         }
 
-                    } catch (IllegalArgumentException e) {
+                    } catch (IllegalArgumentException
+                             | IllegalStateException e) {
 
                         System.out.println(
                                 "Ошибка: " + e.getMessage());

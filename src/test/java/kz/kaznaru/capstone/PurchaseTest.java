@@ -141,7 +141,8 @@ class PurchaseTest {
         assertEquals(45000.0,
                 cartService.getFinalPrice());
 
-        assertThrows(IllegalArgumentException.class,
+        // FIX-03 (B6): списанный сертификат — ошибка состояния
+        assertThrows(IllegalStateException.class,
                 () -> cartService.applyGiftCertificate("GIFT5000"));
     }
 
