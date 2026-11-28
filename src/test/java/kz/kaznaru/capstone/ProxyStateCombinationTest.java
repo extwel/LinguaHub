@@ -1,6 +1,8 @@
 
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -38,7 +40,7 @@ class ProxyStateCombinationTest {
                 "English A1",
                 "English",
                 "Beginner",
-                25000,
+                Money.of(25000),
                 40,
                 "English course",
                 true

@@ -1,8 +1,11 @@
 
 package kz.kaznaru.capstone.domain;
 
+import java.math.BigDecimal;
+
 public interface PaymentProcessor {
 
-    boolean pay(double amount);
+    // REFACTOR-01: сумма оплаты в тенге (BigDecimal)
+    boolean pay(BigDecimal amount);
 
 }

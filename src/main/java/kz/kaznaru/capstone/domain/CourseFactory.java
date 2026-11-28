@@ -1,5 +1,7 @@
 package kz.kaznaru.capstone.domain;
 
+import java.math.BigDecimal;
+
 public abstract class CourseFactory {
 
     public abstract Course createCourse(
@@ -7,7 +9,7 @@ public abstract class CourseFactory {
             String title,
             String language,
             String level,
-            double price,
+            BigDecimal price,
             int durationHours,
             String description,
             boolean available

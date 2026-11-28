@@ -1,6 +1,9 @@
 
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
@@ -36,7 +39,7 @@ class RepositorySelectionTest {
                 "Custom English Course",
                 "English",
                 "Beginner",
-                15000,
+                Money.of(15000),
                 30,
                 "Custom course description",
                 true
@@ -241,7 +244,7 @@ class RepositorySelectionTest {
                 course.getTitle()
         );
 
-        assertEquals(15000.0, course.getPrice());
+        assertMoney("15000.0", course.getPrice());
     }
 
     // 11. Сохранение курсов после перезапуска

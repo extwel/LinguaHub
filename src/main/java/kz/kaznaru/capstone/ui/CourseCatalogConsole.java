@@ -1,6 +1,7 @@
 
 package kz.kaznaru.capstone.ui;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -19,7 +20,7 @@ public class CourseCatalogConsole {
         this.courseService = courseService;
     }
 
-    private String formatPrice(double price) {
+    private String formatPrice(BigDecimal price) {
         return PRICE_FORMAT.format(price) + " KZT";
     }
 

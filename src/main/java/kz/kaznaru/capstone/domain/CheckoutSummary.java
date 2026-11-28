@@ -1,9 +1,12 @@
 package kz.kaznaru.capstone.domain;
 
+import java.math.BigDecimal;
+
+// REFACTOR-01: суммы заказа в BigDecimal
 public record CheckoutSummary(
-        double totalPrice,
-        double discountAmount,
-        double certificateAmount,
-        double finalPrice
+        BigDecimal totalPrice,
+        BigDecimal discountAmount,
+        BigDecimal certificateAmount,
+        BigDecimal finalPrice
 ) {
 }

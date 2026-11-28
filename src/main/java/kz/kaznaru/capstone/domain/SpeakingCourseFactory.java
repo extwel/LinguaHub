@@ -1,6 +1,8 @@
 
 package kz.kaznaru.capstone.domain;
 
+import java.math.BigDecimal;
+
 public class SpeakingCourseFactory extends CourseFactory {
 
     @Override
@@ -9,7 +11,7 @@ public class SpeakingCourseFactory extends CourseFactory {
             String title,
             String language,
             String level,
-            double price,
+            BigDecimal price,
             int durationHours,
             String description,
             boolean available

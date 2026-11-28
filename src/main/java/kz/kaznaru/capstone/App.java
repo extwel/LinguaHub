@@ -1,6 +1,7 @@
 
 package kz.kaznaru.capstone;
 
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.util.List;
@@ -20,6 +21,7 @@ import kz.kaznaru.capstone.domain.DiscountType;
 import kz.kaznaru.capstone.domain.ExamPrepCourseFactory;
 import kz.kaznaru.capstone.domain.LanguageCourseFactory;
 import kz.kaznaru.capstone.domain.Lesson;
+import kz.kaznaru.capstone.domain.Money;
 
 import kz.kaznaru.capstone.infra.InMemoryCourseRepository;
 import kz.kaznaru.capstone.infra.FileCourseRepository;
@@ -41,7 +43,7 @@ public class App {
     private static final Path DEFAULT_DATA_PATH =
             Path.of("data", "courses.csv");
 
-    private static String formatPrice(double price) {
+    private static String formatPrice(BigDecimal price) {
         return PRICE_FORMAT.format(price) + " KZT";
     }
 
@@ -113,33 +115,33 @@ public class App {
 
         repository.save(languageFactory.createCourse(
                 1, "English A1", "English", "Beginner",
-                25000, 40,
+                Money.of(25000), 40,
                 "Базовый курс английского языка для начинающих.",
                 true
         ));
 
         repository.save(languageFactory.createCourse(
                 2, "English B2", "English", "Upper-Intermediate",
-                45000, 60,
+                Money.of(45000), 60,
                 "Курс английского языка для продвинутого уровня.",
                 true
         ));
 
         repository.save(languageFactory.createCourse(
                 3, "German A1", "German", "Beginner",
-                30000, 45,
+                Money.of(30000), 45,
                 "Начальный курс немецкого языка.",
                 true
         ));
 
         repository.save(examFactory.createCourse(
                 4, "IELTS Preparation", "English", "Advanced",
-                60000, 80,
+                Money.of(60000), 80,
                 "Подготовка к международному экзамену IELTS.",
                 false
         ));
 
-        repository.save(new kz.kaznaru.capstone.domain.SpeakingCourseFactory().createCourse(5, "English Speaking B1", "English", "Intermediate", 35000, 50, "Курс разговорного английского языка.", true));
+        repository.save(new kz.kaznaru.capstone.domain.SpeakingCourseFactory().createCourse(5, "English Speaking B1", "English", "Intermediate", Money.of(35000), 50, "Курс разговорного английского языка.", true));
     }
 
     public static void main(String[] args) {
@@ -375,8 +377,8 @@ public class App {
                             break;
                         }
 
-                        double value =
-                                Double.parseDouble(scanner.nextLine());
+                        BigDecimal value =
+                                new BigDecimal(scanner.nextLine().trim());
 
                         Discount discount =
                                 new Discount(type, value);
@@ -513,7 +515,7 @@ public class App {
 
                         if (confirmation.equals("1")) {
 
-                            double paid =
+                            BigDecimal paid =
                                     cartService.purchaseCourses();
 
                             System.out.println(

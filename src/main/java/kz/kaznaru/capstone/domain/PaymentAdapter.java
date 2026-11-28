@@ -20,21 +20,22 @@ public class PaymentAdapter implements PaymentProcessor {
     }
 
     @Override
-    public boolean pay(double amount) {
+    public boolean pay(BigDecimal amount) {
 
-        if (!Double.isFinite(amount) || amount < 0) {
+        if (amount == null || Money.isNegative(amount)) {
             throw new IllegalArgumentException(
                     "Некорректная сумма оплаты");
         }
 
-        if (amount == 0) {
+        if (amount.signum() == 0) {
             return true;
         }
 
         long amountInTiyn;
 
         try {
-            amountInTiyn = BigDecimal.valueOf(amount)
+            // REFACTOR-01: тенге -> тиыны без промежуточного double
+            amountInTiyn = amount
                     .movePointRight(2)
                     .setScale(0, RoundingMode.HALF_UP)
                     .longValueExact();

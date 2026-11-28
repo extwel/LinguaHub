@@ -14,7 +14,7 @@ class EnrollmentObserverTest {
 
         return new LanguageCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "English course", true
+                Money.of(25000), 40, "English course", true
         );
     }
 

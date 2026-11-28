@@ -1,6 +1,9 @@
 
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -22,7 +25,7 @@ class CartServiceTest {
 
         Course course = new LanguageCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "Beginner English course", true
+                Money.of(25000), 40, "Beginner English course", true
         );
 
         assertTrue(cartService.addCourse(course));
@@ -35,18 +38,18 @@ class CartServiceTest {
 
         Course firstCourse = new LanguageCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "Beginner English course", true
+                Money.of(25000), 40, "Beginner English course", true
         );
 
         Course secondCourse = new LanguageCourse(
                 2, "English B2", "English", "B2",
-                35000, 60, "Intermediate English course", true
+                Money.of(35000), 60, "Intermediate English course", true
         );
 
         cartService.addCourse(firstCourse);
         cartService.addCourse(secondCourse);
 
-        assertEquals(60000.0, cartService.getTotalPrice());
+        assertMoney("60000.0", cartService.getTotalPrice());
     }
 
     @Test
@@ -64,14 +67,14 @@ class CartServiceTest {
 
         Course course = new LanguageCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "Beginner English course", true
+                Money.of(25000), 40, "Beginner English course", true
         );
 
         cartService.addCourse(course);
 
         assertTrue(cartService.removeCourse(1));
         assertTrue(cartService.getCourses().isEmpty());
-        assertEquals(0.0, cartService.getTotalPrice());
+        assertMoney("0.0", cartService.getTotalPrice());
     }
 
     // US-04: Проверка отсутствующего курса
@@ -89,18 +92,18 @@ class CartServiceTest {
 
         Course course = new LanguageCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "Beginner English course", true
+                Money.of(25000), 40, "Beginner English course", true
         );
 
         cartService.addCourse(course);
 
         cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, 10)
+                new Discount(DiscountType.PERCENTAGE, Money.of(10))
         );
 
-        assertEquals(25000.0, cartService.getTotalPrice());
-        assertEquals(2500.0, cartService.getDiscountAmount());
-        assertEquals(22500.0, cartService.getFinalPrice());
+        assertMoney("25000.0", cartService.getTotalPrice());
+        assertMoney("2500.0", cartService.getDiscountAmount());
+        assertMoney("22500.0", cartService.getFinalPrice());
     }
 
     // US-07: Проверка скидки и подарочного сертификата одновременно
@@ -110,21 +113,21 @@ class CartServiceTest {
 
         Course course = new LanguageCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "Beginner English course", true
+                Money.of(25000), 40, "Beginner English course", true
         );
 
         cartService.addCourse(course);
 
         cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, 10)
+                new Discount(DiscountType.PERCENTAGE, Money.of(10))
         );
 
         cartService.applyGiftCertificate("GIFT5000");
 
-        assertEquals(25000.0, cartService.getTotalPrice());
-        assertEquals(2500.0, cartService.getDiscountAmount());
-        assertEquals(5000.0, cartService.getGiftCertificateAmount());
-        assertEquals(17500.0, cartService.getFinalPrice());
+        assertMoney("25000.0", cartService.getTotalPrice());
+        assertMoney("2500.0", cartService.getDiscountAmount());
+        assertMoney("5000.0", cartService.getGiftCertificateAmount());
+        assertMoney("17500.0", cartService.getFinalPrice());
     }
 
     // US-07: Итоговая стоимость не может быть отрицательной
@@ -134,13 +137,13 @@ class CartServiceTest {
 
         Course course = new LanguageCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "Beginner English course", true
+                Money.of(25000), 40, "Beginner English course", true
         );
 
         cartService.addCourse(course);
         cartService.applyGiftCertificate("GIFT50000");
 
-        assertEquals(25000.0, cartService.getGiftCertificateAmount());
-        assertEquals(0.0, cartService.getFinalPrice());
+        assertMoney("25000.0", cartService.getGiftCertificateAmount());
+        assertMoney("0.0", cartService.getFinalPrice());
     }
 }

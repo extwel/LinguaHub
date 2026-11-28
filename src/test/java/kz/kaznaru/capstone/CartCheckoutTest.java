@@ -1,6 +1,8 @@
 
 package kz.kaznaru.capstone;
 
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import kz.kaznaru.capstone.domain.*;
 import kz.kaznaru.capstone.service.CartService;
 
@@ -14,7 +16,7 @@ class CartCheckoutTest {
 
         return new LanguageCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "English course", true
+                Money.of(25000), 40, "English course", true
         );
     }
 
@@ -27,10 +29,10 @@ class CartCheckoutTest {
 
         CheckoutSummary summary = service.prepareCheckout();
 
-        assertEquals(25000.0, summary.totalPrice());
-        assertEquals(0.0, summary.discountAmount());
-        assertEquals(0.0, summary.certificateAmount());
-        assertEquals(25000.0, summary.finalPrice());
+        assertMoney("25000.0", summary.totalPrice());
+        assertMoney("0.0", summary.discountAmount());
+        assertMoney("0.0", summary.certificateAmount());
+        assertMoney("25000.0", summary.finalPrice());
     }
 
     @Test
@@ -41,13 +43,13 @@ class CartCheckoutTest {
         service.addCourse(createCourse());
 
         service.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, 10)
+                new Discount(DiscountType.PERCENTAGE, Money.of(10))
         );
 
         CheckoutSummary summary = service.prepareCheckout();
 
-        assertEquals(2500.0, summary.discountAmount());
-        assertEquals(22500.0, summary.finalPrice());
+        assertMoney("2500.0", summary.discountAmount());
+        assertMoney("22500.0", summary.finalPrice());
     }
 
     @Test
@@ -60,8 +62,8 @@ class CartCheckoutTest {
 
         CheckoutSummary summary = service.prepareCheckout();
 
-        assertEquals(5000.0, summary.certificateAmount());
-        assertEquals(20000.0, summary.finalPrice());
+        assertMoney("5000.0", summary.certificateAmount());
+        assertMoney("20000.0", summary.finalPrice());
     }
 
     @Test
@@ -72,17 +74,17 @@ class CartCheckoutTest {
         service.addCourse(createCourse());
 
         service.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, 10)
+                new Discount(DiscountType.PERCENTAGE, Money.of(10))
         );
 
         service.applyGiftCertificate("GIFT5000");
 
-        assertEquals(
-                17500.0,
+        assertMoney(
+                "17500.0",
                 service.prepareCheckout().finalPrice()
         );
 
-        assertEquals(17500.0, service.purchaseCourses());
+        assertMoney("17500.0", service.purchaseCourses());
     }
 
     @Test

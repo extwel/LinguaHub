@@ -1,5 +1,7 @@
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDate;
@@ -34,7 +36,7 @@ class CertificateServiceTest {
 
         course = new LanguageCourse(
                 1, "English A1", "English", "Beginner",
-                25000, 40, "English course", true
+                Money.of(25000), 40, "English course", true
         );
     }
 

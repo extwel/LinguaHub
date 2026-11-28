@@ -1,5 +1,7 @@
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,11 +27,11 @@ class CourseServiceTest {
 
         repository.save(factory.createCourse(
                 1, "English A1", "English", "A1",
-                25000, 40, "Курс английского для начинающих", true));
+                Money.of(25000), 40, "Курс английского для начинающих", true));
 
         repository.save(factory.createCourse(
                 2, "English B2", "English", "B2",
-                45000, 60, "Продвинутый курс английского", false));
+                Money.of(45000), 60, "Продвинутый курс английского", false));
     }
 
     @Test

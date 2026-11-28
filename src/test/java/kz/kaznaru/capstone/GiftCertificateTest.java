@@ -1,6 +1,9 @@
 
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +27,7 @@ class GiftCertificateTest {
 
         return new LanguageCourse(
                 1, "English A1", "English", "Beginner",
-                25000, 40, "English course", true
+                Money.of(25000), 40, "English course", true
         );
     }
 
@@ -32,7 +35,7 @@ class GiftCertificateTest {
 
         return new LanguageCourse(
                 2, "English B2", "English", "Upper-Intermediate",
-                45000, 60, "English course", true
+                Money.of(45000), 60, "English course", true
         );
     }
 
@@ -48,11 +51,11 @@ class GiftCertificateTest {
     void shouldCreateCertificate() {
 
         GiftCertificate certificate =
-                new GiftCertificate("TEST1000", 1000);
+                new GiftCertificate("TEST1000", Money.of(1000));
 
         assertEquals("TEST1000", certificate.getCode());
 
-        assertEquals(1000.0, certificate.getAmount());
+        assertMoney("1000.0", certificate.getAmount());
 
         assertFalse(certificate.isUsed());
     }
@@ -61,17 +64,17 @@ class GiftCertificateTest {
     void shouldRejectInvalidCertificateData() {
 
         assertThrows(IllegalArgumentException.class,
-                () -> new GiftCertificate("", 1000));
+                () -> new GiftCertificate("", Money.of(1000)));
 
         assertThrows(IllegalArgumentException.class,
-                () -> new GiftCertificate("TEST", -1000));
+                () -> new GiftCertificate("TEST", Money.of(-1000)));
     }
 
     @Test
     void shouldMarkCertificateAsUsed() {
 
         GiftCertificate certificate =
-                new GiftCertificate("TEST1000", 1000);
+                new GiftCertificate("TEST1000", Money.of(1000));
 
         certificate.use();
 
@@ -93,10 +96,10 @@ class GiftCertificateTest {
 
         cartService.applyGiftCertificate("GIFT5000");
 
-        assertEquals(5000.0,
+        assertMoney("5000.0",
                 cartService.getGiftCertificateAmount());
 
-        assertEquals(20000.0,
+        assertMoney("20000.0",
                 cartService.getFinalPrice());
     }
 
@@ -106,7 +109,7 @@ class GiftCertificateTest {
         assertThrows(IllegalArgumentException.class,
                 () -> cartService.applyGiftCertificate("INVALID"));
 
-        assertEquals(25000.0,
+        assertMoney("25000.0",
                 cartService.getFinalPrice());
     }
 
@@ -117,10 +120,10 @@ class GiftCertificateTest {
         assertThrows(IllegalStateException.class,
                 () -> cartService.applyGiftCertificate("USED1000"));
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.getGiftCertificateAmount());
 
-        assertEquals(25000.0,
+        assertMoney("25000.0",
                 cartService.getFinalPrice());
     }
 
@@ -148,7 +151,7 @@ class GiftCertificateTest {
         assertThrows(IllegalArgumentException.class,
                 () -> cartService.applyGiftCertificate("GIFT5000"));
 
-        assertEquals(20000.0,
+        assertMoney("20000.0",
                 cartService.getFinalPrice());
     }
 
@@ -157,10 +160,10 @@ class GiftCertificateTest {
 
         cartService.applyGiftCertificate("GIFT50000");
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.getFinalPrice());
 
-        assertEquals(25000.0,
+        assertMoney("25000.0",
                 cartService.getGiftCertificateAmount());
     }
 
@@ -168,14 +171,14 @@ class GiftCertificateTest {
     void shouldWorkTogetherWithDiscount() {
 
         cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, 10));
+                new Discount(DiscountType.PERCENTAGE, Money.of(10)));
 
         cartService.applyGiftCertificate("GIFT5000");
 
-        assertEquals(2500.0,
+        assertMoney("2500.0",
                 cartService.getDiscountAmount());
 
-        assertEquals(17500.0,
+        assertMoney("17500.0",
                 cartService.getFinalPrice());
     }
 
@@ -206,7 +209,7 @@ class GiftCertificateTest {
 
         cartService.removeCourse(1);
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.getFinalPrice());
     }
 
@@ -214,16 +217,16 @@ class GiftCertificateTest {
     void shouldRecalculatePriceAfterDiscountRemoval() {
 
         cartService.applyDiscount(
-                new Discount(DiscountType.FIXED, 5000));
+                new Discount(DiscountType.FIXED, Money.of(5000)));
 
         cartService.applyGiftCertificate("GIFT5000");
 
-        assertEquals(15000.0,
+        assertMoney("15000.0",
                 cartService.getFinalPrice());
 
         cartService.removeDiscount();
 
-        assertEquals(20000.0,
+        assertMoney("20000.0",
                 cartService.getFinalPrice());
     }
 
@@ -240,14 +243,14 @@ class GiftCertificateTest {
     void shouldLimitFixedDiscountAfterCourseRemoval() {
 
         cartService.applyDiscount(
-                new Discount(DiscountType.FIXED, 5000));
+                new Discount(DiscountType.FIXED, Money.of(5000)));
 
         cartService.removeCourse(1);
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.getDiscountAmount());
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.getFinalPrice());
     }
 
@@ -269,7 +272,7 @@ class GiftCertificateTest {
                 () -> cartService.applyGiftCertificate("GIFT5000")
         );
 
-        assertEquals(20000.0,
+        assertMoney("20000.0",
                 cartService.getFinalPrice());
     }
 
@@ -292,7 +295,7 @@ class GiftCertificateTest {
                 () -> cartService.applyGiftCertificate("GIFT5000")
         );
 
-        assertEquals(5000.0,
+        assertMoney("5000.0",
                 cartService.getGiftCertificateAmount());
     }
 
@@ -301,7 +304,7 @@ class GiftCertificateTest {
 
         cartService.applyGiftCertificate("GIFT5000");
 
-        assertEquals(20000.0,
+        assertMoney("20000.0",
                 cartService.purchaseCourses());
 
         assertTrue(cartService.isPurchased(1));
@@ -345,7 +348,7 @@ class GiftCertificateTest {
         assertEquals(1,
                 failingService.getCourses().size());
 
-        assertEquals(5000.0,
+        assertMoney("5000.0",
                 failingService.getGiftCertificateAmount());
 
         // Отменяем неуспешный заказ
@@ -364,7 +367,7 @@ class GiftCertificateTest {
 
         cartService.applyGiftCertificate("GIFT50000");
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.purchaseCourses());
 
         assertTrue(cartService.isPurchased(1));
@@ -389,14 +392,14 @@ class GiftCertificateTest {
         cartService.applyDiscount(
                 new Discount(
                         DiscountType.PERCENTAGE,
-                        100
+                        Money.of(100)
                 )
         );
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.getGiftCertificateAmount());
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.purchaseCourses());
 
         assertTrue(cartService.isPurchased(1));
@@ -409,7 +412,7 @@ class GiftCertificateTest {
                 () -> cartService.applyGiftCertificate("GIFT5000")
         );
 
-        assertEquals(40000.0,
+        assertMoney("40000.0",
                 cartService.getFinalPrice());
     }
 

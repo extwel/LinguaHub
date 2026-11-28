@@ -1,6 +1,8 @@
 
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -29,7 +31,7 @@ class CourseProgressServiceTest {
                 "English A1",
                 "English",
                 "Beginner",
-                25000,
+                Money.of(25000),
                 40,
                 "Beginner English course",
                 true
