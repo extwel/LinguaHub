@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Optional;
 
 import kz.kaznaru.capstone.domain.*;
 
@@ -22,6 +23,13 @@ public class CartService {
             new HashMap<>();
 
     private GiftCertificate appliedCertificate;
+
+    // FIX-05: скидка применяется только по промокоду из этого набора.
+    // Каждому промокоду соответствует Discount со своей стратегией (Strategy).
+    private final Map<String, Discount> promoCodes =
+            new HashMap<>();
+
+    private String appliedPromoCode;
 
     private final List<Course> purchasedCourses =
             new ArrayList<>();
@@ -81,6 +89,15 @@ public class CartService {
         usedCertificate.use();
 
         certificates.put("USED1000", usedCertificate);
+
+        promoCodes.put("WELCOME10",
+                new Discount(DiscountType.PERCENTAGE, Money.of(10)));
+
+        promoCodes.put("STUDENT15",
+                new Discount(DiscountType.PERCENTAGE, Money.of(15)));
+
+        promoCodes.put("SAVE5000",
+                new Discount(DiscountType.FIXED, Money.of(5000)));
     }
 
     public boolean addCourse(Course course) {
@@ -115,10 +132,45 @@ public class CartService {
 
         discount.calculateDiscount(cart.getTotalPrice());
         this.discount = discount;
+        this.appliedPromoCode = null;
+    }
+
+    // FIX-05: клиент вводит только промокод,
+    // размер и тип скидки задаёт система.
+    public void applyPromoCode(String code) {
+
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Введите промокод");
+        }
+
+        String normalizedCode =
+                code.trim().toUpperCase(Locale.ROOT);
+
+        Discount promoDiscount =
+                promoCodes.get(normalizedCode);
+
+        if (promoDiscount == null) {
+            throw new IllegalArgumentException(
+                    "Недействительный промокод");
+        }
+
+        if (cart.getCourses().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Корзина пуста");
+        }
+
+        applyDiscount(promoDiscount);
+        this.appliedPromoCode = normalizedCode;
+    }
+
+    public Optional<String> getAppliedPromoCode() {
+        return Optional.ofNullable(appliedPromoCode);
     }
 
     public void removeDiscount() {
         this.discount = null;
+        this.appliedPromoCode = null;
     }
 
     public Discount getDiscount() {
@@ -304,6 +356,8 @@ public class CartService {
         }
 
         discount = null;
+
+        appliedPromoCode = null;
         appliedCertificate = null;
 
         // Observer: уведомление после успешной покупки

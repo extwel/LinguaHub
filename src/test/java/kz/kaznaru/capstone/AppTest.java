@@ -7,6 +7,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
@@ -42,15 +43,19 @@ class AppTest {
                 // Просмотр корзины
                 "2",
 
-                // US-05: Процентная скидка
-                "4", "1", "10",
+                // US-05 / FIX-05: процентная скидка по промокоду
+                "4", "WELCOME10",
                 "2",
 
-                // Недопустимая фиксированная скидка
-                "4", "2", "50000",
+                // FIX-05: старый ввод «тип + размер» больше не работает:
+                // "1" воспринимается как неизвестный промокод
+                "4", "1",
 
-                // Фиксированная скидка
-                "4", "2", "5000",
+                // Неизвестный промокод
+                "4", "FREE100",
+
+                // Фиксированная скидка по промокоду (регистр не важен)
+                "4", " save5000 ",
                 "2",
 
                 // Отмена скидки
@@ -123,9 +128,21 @@ class AppTest {
         // US-04
         assertTrue(result.contains("Курс успешно удалён"));
 
-        // US-05
-        assertTrue(result.contains("Скидка успешно применена"));
+        // US-05 / FIX-05
+        assertTrue(result.contains(
+                "Скидка успешно применена по промокоду WELCOME10"));
+        assertTrue(result.contains("Скидка: 2,500 KZT"));
+        assertTrue(result.contains("Промокод: WELCOME10"));
+        assertEquals(2, countOccurrences(result,
+                "Ошибка: Недействительный промокод"), result);
+        assertTrue(result.contains(
+                "Скидка успешно применена по промокоду SAVE5000"));
+        assertTrue(result.contains("Промокод: SAVE5000"));
         assertTrue(result.contains("Скидка отменена"));
+
+        // FIX-05: клиент не может выбрать тип и размер скидки
+        assertFalse(result.contains("Выберите тип скидки"));
+        assertFalse(result.contains("Введите процент скидки"));
 
         // US-07
         assertTrue(result.contains("Корзина пуста"));
