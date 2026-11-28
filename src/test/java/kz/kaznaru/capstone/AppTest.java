@@ -236,6 +236,68 @@ class AppTest {
                 "Спасибо за использование LinguaHub"), result);
     }
 
+    // M5-02: пункт меню «Отменить последнее действие» (Command)
+    @Test
+    void shouldUndoLastCartActions() throws Exception {
+
+        InputStream originalIn = System.in;
+        PrintStream originalOut = System.out;
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        String input = String.join("\n",
+                "English",
+                "Beginner",
+
+                // Отмена при пустой истории
+                "11",
+
+                // Добавление курса и промокод
+                "1", "1",
+                "4", "WELCOME10",
+
+                // Отмена промокода, затем добавления курса
+                "11",
+                "11",
+                "2",
+
+                // Покупка очищает историю
+                "1", "1",
+                "7", "1",
+                "11",
+
+                "0"
+        ) + "\n";
+
+        try {
+            System.setIn(new ByteArrayInputStream(
+                    input.getBytes(StandardCharsets.UTF_8)
+            ));
+
+            System.setOut(new PrintStream(output, true, "UTF-8"));
+
+            App.main(new String[0]);
+
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+
+        String result = output.toString("UTF-8");
+
+        assertTrue(result.contains("11. Отменить последнее действие"), result);
+        assertTrue(result.contains(
+                "Отменено: применение промокода WELCOME10"), result);
+        assertTrue(result.contains(
+                "Отменено: добавление курса «English A1»"), result);
+        assertTrue(result.contains("Корзина пока пуста"), result);
+        assertTrue(result.contains("Покупка успешно подтверждена"), result);
+
+        // В начале и после покупки отменять нечего
+        assertEquals(2, countOccurrences(result,
+                "Нет действий для отмены."), result);
+    }
+
     private static int countOccurrences(String text, String fragment) {
 
         int count = 0;

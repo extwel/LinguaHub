@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Scanner;
 
 import kz.kaznaru.capstone.domain.Cart;
@@ -24,11 +25,16 @@ import kz.kaznaru.capstone.domain.Money;
 import kz.kaznaru.capstone.infra.InMemoryCourseRepository;
 import kz.kaznaru.capstone.infra.FileCourseRepository;
 
+import kz.kaznaru.capstone.service.AddCourseCommand;
+import kz.kaznaru.capstone.service.ApplyPromoCodeCommand;
+import kz.kaznaru.capstone.service.CartCommandHistory;
 import kz.kaznaru.capstone.service.CartService;
 import kz.kaznaru.capstone.service.CertificateService;
 import kz.kaznaru.capstone.service.CourseAccessProxy;
 import kz.kaznaru.capstone.service.CourseProgressService;
 import kz.kaznaru.capstone.service.CourseService;
+import kz.kaznaru.capstone.service.RemoveCourseCommand;
+import kz.kaznaru.capstone.service.RemoveDiscountCommand;
 
 import kz.kaznaru.capstone.ui.CourseCatalogConsole;
 
@@ -162,6 +168,10 @@ public class App {
         CartService cartService =
                 new CartService(cart);
 
+        // M5-02: Command — история действий корзины для отмены
+        CartCommandHistory cartHistory =
+                new CartCommandHistory();
+
         CourseProgressService progressService =
                 new CourseProgressService();
 
@@ -202,6 +212,7 @@ public class App {
             System.out.println("8. Мои курсы");
             System.out.println("9. Отслеживать прогресс курса");
             System.out.println("10. Получить сертификат");
+            System.out.println("11. Отменить последнее действие");
             System.out.println("0. Завершить работу");
             System.out.println("=============================");
             System.out.print("Выберите действие: ");
@@ -222,7 +233,8 @@ public class App {
                                 courseService.getCourseById(courseId);
 
                         boolean added =
-                                cartService.addCourse(course);
+                                cartHistory.execute(
+                                        new AddCourseCommand(cartService, course));
 
                         if (added) {
                             System.out.println(
@@ -311,7 +323,8 @@ public class App {
                                 Long.parseLong(scanner.nextLine());
 
                         boolean removed =
-                                cartService.removeCourse(courseId);
+                                cartHistory.execute(
+                                        new RemoveCourseCommand(cartService, courseId));
 
                         if (removed) {
 
@@ -357,7 +370,8 @@ public class App {
 
                         String promoCode = scanner.nextLine();
 
-                        cartService.applyPromoCode(promoCode);
+                        cartHistory.execute(
+                                new ApplyPromoCodeCommand(cartService, promoCode));
 
                         System.out.println(
                                 "Скидка успешно применена по промокоду "
@@ -388,7 +402,8 @@ public class App {
                 // Отмена скидки
                 case "5":
 
-                    cartService.removeDiscount();
+                    cartHistory.execute(
+                            new RemoveDiscountCommand(cartService));
 
                     System.out.println("Скидка отменена.");
 
@@ -489,6 +504,9 @@ public class App {
 
                             BigDecimal paid =
                                     cartService.purchaseCourses();
+
+                            // M5-02: покупку отменить нельзя
+                            cartHistory.clear();
 
                             System.out.println(
                                     "Покупка успешно подтверждена!");
@@ -761,6 +779,30 @@ public class App {
 
                         System.out.println(
                                 "Ошибка: " + e.getMessage());
+                    }
+
+                    break;
+
+                // M5-02: Command — отмена последнего действия корзины
+                case "11":
+
+                    Optional<String> undone = cartHistory.undo();
+
+                    if (undone.isPresent()) {
+
+                        System.out.println(
+                                "Отменено: " + undone.get());
+
+                        System.out.println(
+                                "Итого: "
+                                        + formatPrice(
+                                                cartService.getFinalPrice())
+                        );
+
+                    } else {
+
+                        System.out.println(
+                                "Нет действий для отмены.");
                     }
 
                     break;
