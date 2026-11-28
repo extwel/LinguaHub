@@ -46,10 +46,10 @@ LinguaHub — онлайн-рынок языковых курсов,
 
 Приложение поддерживает две реализации CourseRepository:
 
-| Mode | Repository | Storage |
-|---|---|---|
+| Mode   | Repository               | Storage            |
+| ------ | ------------------------ | ------------------ |
 | memory | InMemoryCourseRepository | Оперативная память |
-| file | FileCourseRepository | CSV-файл |
+| file   | FileCourseRepository     | CSV-файл           |
 
 Выбор реализации выполняется в App (Composition Root).
 Пакет service не зависит от конкретного хранилища.
@@ -1303,13 +1303,13 @@ EndToEndTest проверяет полный сценарий
 
 ### Repository tests
 
-| Test class                       | Purpose                                                      | Tests |
-| -------------------------------- | ------------------------------------------------------------ | ----: |
-| CourseRepositoryContractTest     | Абстрактный общий контракт CourseRepository                  |     — |
-| CourseRepositoryTest             | Контракт для InMemoryCourseRepository                        |     9 |
-| FileCourseRepositoryContractTest | Контракт для FileCourseRepository                            |     9 |
+| Test class                       | Purpose                                                       | Tests |
+| -------------------------------- | ------------------------------------------------------------- | ----: |
+| CourseRepositoryContractTest     | Абстрактный общий контракт CourseRepository                   |     — |
+| CourseRepositoryTest             | Контракт для InMemoryCourseRepository                         |     9 |
+| FileCourseRepositoryContractTest | Контракт для FileCourseRepository                             |     9 |
 | FileCourseRepositoryTest         | CSV-формат, сохранение после перезапуска, повреждённые данные |    23 |
-| RepositorySelectionTest          | Выбор режима, начальное заполнение, сценарий в обоих режимах |    13 |
+| RepositorySelectionTest          | Выбор режима, начальное заполнение, сценарий в обоих режимах  |    13 |
 
 Тесты файлового хранилища используют `@TempDir`
 и не зависят от базы данных и сети.
@@ -1351,32 +1351,32 @@ JaCoCo используется для анализа
 
 Результаты на момент завершения M5-02 (main после PR #102):
 
-| Metric                    | Result |
-| ------------------------- | -----: |
-| Tests                     |    293 |
-| Failures                  |      0 |
-| Errors                    |      0 |
-| Skipped                   |      0 |
-| Architecture tests        |    3/3 |
-| CourseRepositoryTest      |    9/9 |
-| FileCourseRepositoryContractTest | 9/9 |
-| FileCourseRepositoryTest  |  23/23 |
-| RepositorySelectionTest   |  13/13 |
-| CourseFactoryTest         |    8/8 |
-| DiscountStrategyTest      |    6/6 |
-| EnrollmentObserverTest    |    7/7 |
-| EnrollmentStateTest       |  10/10 |
-| PaymentAdapterTest        |  18/18 |
-| LessonIteratorTest        |    4/4 |
-| CourseAccessProxyTest     |  17/17 |
-| ProxyStateCombinationTest |    5/5 |
-| ExtensionPointTest        |  10/10 |
-| OrderBuilderTest          |  13/13 |
-| CartCommandTest           |  12/12 |
-| PromoCodeTest             |  13/13 |
-| MoneyTest                 |    9/9 |
-| GiftCertificateTest       |  23/23 |
-| Analyzed classes          |     49 |
+| Metric                           | Result |
+| -------------------------------- | -----: |
+| Tests                            |    293 |
+| Failures                         |      0 |
+| Errors                           |      0 |
+| Skipped                          |      0 |
+| Architecture tests               |    3/3 |
+| CourseRepositoryTest             |    9/9 |
+| FileCourseRepositoryContractTest |    9/9 |
+| FileCourseRepositoryTest         |  23/23 |
+| RepositorySelectionTest          |  13/13 |
+| CourseFactoryTest                |    8/8 |
+| DiscountStrategyTest             |    6/6 |
+| EnrollmentObserverTest           |    7/7 |
+| EnrollmentStateTest              |  10/10 |
+| PaymentAdapterTest               |  18/18 |
+| LessonIteratorTest               |    4/4 |
+| CourseAccessProxyTest            |  17/17 |
+| ProxyStateCombinationTest        |    5/5 |
+| ExtensionPointTest               |  10/10 |
+| OrderBuilderTest                 |  13/13 |
+| CartCommandTest                  |  12/12 |
+| PromoCodeTest                    |  13/13 |
+| MoneyTest                        |    9/9 |
+| GiftCertificateTest              |  23/23 |
+| Analyzed classes                 |     49 |
 
 - Java release: 17.
 - JaCoCo coverage checks: passed.
@@ -1414,6 +1414,7 @@ JaCoCo используется для анализа
 - [v0.2 — M2](https://github.com/extwel/LinguaHub/releases/tag/v0.2)
 - [v0.3 — M3: Advanced Patterns](https://github.com/extwel/LinguaHub/releases/tag/v0.3)
 - [v0.4 — M4: Architecture](https://github.com/extwel/LinguaHub/releases/tag/v0.4)
+- [v0.5 — M5: Teacher Review Corrections](https://github.com/extwel/LinguaHub/releases/tag/v0.5)
 
 Версия v0.2 фиксирует состояние проекта
 до рефакторинга Pattern Audit.
@@ -1424,6 +1425,10 @@ JaCoCo используется для анализа
 Версия v0.4 включает вторую реализацию Repository,
 файловое хранилище CSV, выбор режима запуска,
 общий контрактный тест и ADR-0006.
+
+Версия v0.5 включает исправления по замечаниям
+преподавателя: BigDecimal, промокоды, B6, B7,
+паттерны Builder и Command, ADR-0007.
 
 
 ## M3 — Advanced Patterns
@@ -1453,13 +1458,13 @@ JaCoCo используется для анализа
 
 В рамках этапа M4 добавлено второе хранилище курсов:
 
-| Task   | Description                                | Pull Request                                          |
-| ------ | ------------------------------------------ | ----------------------------------------------------- |
-| FIX-02 | Получение Git-тегов в CI                   | [PR #84](https://github.com/extwel/LinguaHub/pull/84) |
-| M4-01  | Общий контрактный тест CourseRepository    | [PR #85](https://github.com/extwel/LinguaHub/pull/85) |
-| M4-02  | FileCourseRepository (CSV)                 | [PR #86](https://github.com/extwel/LinguaHub/pull/86) |
-| M4-03  | Выбор Repository параметром запуска        | [PR #87](https://github.com/extwel/LinguaHub/pull/87) |
-| M4-04  | ADR-0006 и проверка качества               | [PR #88](https://github.com/extwel/LinguaHub/pull/88) |
+| Task   | Description                             | Pull Request                                          |
+| ------ | --------------------------------------- | ----------------------------------------------------- |
+| FIX-02 | Получение Git-тегов в CI                | [PR #84](https://github.com/extwel/LinguaHub/pull/84) |
+| M4-01  | Общий контрактный тест CourseRepository | [PR #85](https://github.com/extwel/LinguaHub/pull/85) |
+| M4-02  | FileCourseRepository (CSV)              | [PR #86](https://github.com/extwel/LinguaHub/pull/86) |
+| M4-03  | Выбор Repository параметром запуска     | [PR #87](https://github.com/extwel/LinguaHub/pull/87) |
+| M4-04  | ADR-0006 и проверка качества            | [PR #88](https://github.com/extwel/LinguaHub/pull/88) |
 
 Результат:
 
@@ -1476,15 +1481,15 @@ JaCoCo используется для анализа
 После проверки v0.4 преподаватель оставил замечания.
 Каждое исправлено отдельным PR с регрессионными тестами:
 
-| Task        | Замечание                                   | Решение                                         | Pull Request                                           |
-| ----------- | ------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------ |
-| FIX-03      | B6: повторное использование сертификата     | IllegalStateException                           | [PR #97](https://github.com/extwel/LinguaHub/pull/97)   |
-| FIX-04      | B7: id курса 0 или отрицательный            | Проверка id > 0 в Course                        | [PR #98](https://github.com/extwel/LinguaHub/pull/98)   |
-| REFACTOR-01 | Деньги в double                             | BigDecimal, класс Money (2 знака, HALF_UP)      | [PR #99](https://github.com/extwel/LinguaHub/pull/99)   |
-| FIX-05      | Клиент сам вводит скидку                    | Скидка только по промокоду                      | [PR #100](https://github.com/extwel/LinguaHub/pull/100) |
-| M5-01       | Builder (заказ)                             | Order + Order.Builder                           | [PR #101](https://github.com/extwel/LinguaHub/pull/101) |
-| M5-02       | Command (отмена)                            | CartCommand + CartCommandHistory, меню 11       | [PR #102](https://github.com/extwel/LinguaHub/pull/102) |
-| M5-03       | Pattern Register, ADR                       | Реестр, ADR-0007, README                        | [Issue #96](https://github.com/extwel/LinguaHub/issues/96) |
+| Task        | Замечание                               | Решение                                    | Pull Request                                               |
+| ----------- | --------------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| FIX-03      | B6: повторное использование сертификата | IllegalStateException                      | [PR #97](https://github.com/extwel/LinguaHub/pull/97)      |
+| FIX-04      | B7: id курса 0 или отрицательный        | Проверка id > 0 в Course                   | [PR #98](https://github.com/extwel/LinguaHub/pull/98)      |
+| REFACTOR-01 | Деньги в double                         | BigDecimal, класс Money (2 знака, HALF_UP) | [PR #99](https://github.com/extwel/LinguaHub/pull/99)      |
+| FIX-05      | Клиент сам вводит скидку                | Скидка только по промокоду                 | [PR #100](https://github.com/extwel/LinguaHub/pull/100)    |
+| M5-01       | Builder (заказ)                         | Order + Order.Builder                      | [PR #101](https://github.com/extwel/LinguaHub/pull/101)    |
+| M5-02       | Command (отмена)                        | CartCommand + CartCommandHistory, меню 11  | [PR #102](https://github.com/extwel/LinguaHub/pull/102)    |
+| M5-03       | Pattern Register, ADR                   | Реестр, ADR-0007, README                   | [Issue #96](https://github.com/extwel/LinguaHub/issues/96) |
 
 Замечания о списании сертификата до покупки (FIX-01, PR #72),
 Adapter (M3-01, PR #65), количестве ADR, Reflection и тегах
