@@ -165,6 +165,6 @@ Facade может снова понадобиться при появлении:
 - [Pattern Audit](../audit.md)
 - [Pattern Register](../PATTERN_REGISTER.md)
 - [ADR-0002: Pattern Selection](0002-pattern-selection.md)
-- [ADR-0003: Layered Architecture](0003-template.md)
+- [ADR-0003: Layered Architecture](0003-layered-architecture.md)
 - [Release v0.2](https://github.com/extwel/LinguaHub/releases/tag/v0.2)
 - [Pull Request #53](https://github.com/extwel/LinguaHub/pull/53)

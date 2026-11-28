@@ -1,6 +1,7 @@
 
 package kz.kaznaru.capstone;
 
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.text.NumberFormat;
@@ -148,11 +149,33 @@ public class App {
         repository.save(new kz.kaznaru.capstone.domain.SpeakingCourseFactory().createCourse(5, "English Speaking B1", "English", "Intermediate", Money.of(35000), 50, "Курс разговорного английского языка.", true));
     }
 
+    // FIX-06: ошибки параметров запуска и повреждённого файла данных
+    // выводятся понятным сообщением, а не stack trace.
+    static CourseRepository createRepositoryOrReport(String[] args) {
+
+        try {
+            return createRepository(args);
+
+        } catch (IllegalArgumentException
+                 | IllegalStateException
+                 | UncheckedIOException e) {
+
+            System.out.println("Ошибка запуска: " + e.getMessage());
+            System.out.println(
+                    "Использование: [memory] | file [путь к CSV-файлу]");
+            return null;
+        }
+    }
+
     public static void main(String[] args) {
 
         // M4-03: выбор Repository параметром запуска
         CourseRepository repository =
-                createRepository(args);
+                createRepositoryOrReport(args);
+
+        if (repository == null) {
+            return;
+        }
 
         // M4-03: начальное заполнение пустого хранилища
         seedCoursesIfEmpty(repository);
@@ -694,7 +717,12 @@ public class App {
                                     System.out.println(
                                             "Ошибка: введите корректный ID урока.");
 
-                                } catch (IllegalArgumentException e) {
+                                // FIX-06: State запрещает завершение урока
+                                // вне ACTIVE (например, после COMPLETED).
+                                // Контракт State не меняется: консоль
+                                // только сообщает об ошибке и продолжает работу.
+                                } catch (IllegalArgumentException
+                                         | IllegalStateException e) {
 
                                     System.out.println(
                                             "Ошибка: " + e.getMessage());

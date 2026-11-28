@@ -227,7 +227,7 @@ SQL-схема и код маппинга. Для каталога из неск
 
 ## Related documents
 
-- [ADR-0003: Layered Architecture](0003-template.md)
+- [ADR-0003: Layered Architecture](0003-layered-architecture.md)
 - [ADR-0005: Advanced Patterns and Extensibility](0005-advanced-patterns.md)
 - Issues: #79 (M4-01), #80 (M4-02), #81 (M4-03), #82 (M4-04)
 - Pull Requests: #85 (контрактный тест), #86 (FileCourseRepository),

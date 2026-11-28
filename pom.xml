@@ -6,7 +6,7 @@
 
   <groupId>kz.kaznaru.capstone</groupId>
   <artifactId>patterns-capstone</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>1.0.0</version>
   <name>Design Patterns Capstone (IS)</name>
 
   <properties>

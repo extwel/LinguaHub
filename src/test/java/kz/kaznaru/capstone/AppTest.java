@@ -5,11 +5,14 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class AppTest {
 
@@ -296,6 +299,98 @@ class AppTest {
         // В начале и после покупки отменять нечего
         assertEquals(2, countOccurrences(result,
                 "Нет действий для отмены."), result);
+    }
+
+    // FIX-06: повторное завершение урока после COMPLETED
+    // не завершает приложение
+    @Test
+    void shouldReportLessonCompletionAfterCourseIsCompleted() throws Exception {
+
+        String result = runApplication(new String[0], String.join("\n",
+                "English",
+                "Beginner",
+
+                // Покупка курса
+                "1", "1",
+                "7", "1",
+
+                // Прохождение всех пяти уроков
+                "9", "1",
+                "1", "1",
+                "1", "2",
+                "1", "3",
+                "1", "4",
+                "1", "5",
+
+                // Повторное завершение урока в состоянии COMPLETED
+                "1", "1",
+
+                // Приложение продолжает работу
+                "0",
+                "0"
+        ) + "\n");
+
+        assertTrue(result.contains("Поздравляем! Вы завершили курс!"), result);
+        assertTrue(result.contains(
+                "Ошибка: Обучение недоступно в текущем состоянии: COMPLETED"), result);
+        assertTrue(result.contains("Спасибо за использование LinguaHub"), result);
+    }
+
+    // FIX-06: ошибки запуска выводятся сообщением, а не stack trace
+    @Test
+    void shouldReportInvalidStartupArguments() throws Exception {
+
+        String unknownMode = runApplication(new String[]{"database"}, "");
+
+        assertTrue(unknownMode.contains(
+                "Ошибка запуска: Неизвестный режим: database"), unknownMode);
+        assertTrue(unknownMode.contains(
+                "Использование: [memory] | file [путь к CSV-файлу]"), unknownMode);
+        assertFalse(unknownMode.contains("LinguaHub"), unknownMode);
+
+        String tooManyArguments = runApplication(
+                new String[]{"memory", "extra.csv"}, "");
+
+        assertTrue(tooManyArguments.contains("Ошибка запуска:"), tooManyArguments);
+    }
+
+    @Test
+    void shouldReportCorruptedDataFile(@TempDir Path tempDir) throws Exception {
+
+        Path file = tempDir.resolve("courses.csv");
+        Files.writeString(file, "garbage\n", StandardCharsets.UTF_8);
+
+        String result = runApplication(
+                new String[]{"file", file.toString()}, "");
+
+        assertTrue(result.contains(
+                "Ошибка запуска: Неверный заголовок файла курсов"), result);
+        assertTrue(result.contains("Использование:"), result);
+    }
+
+    private static String runApplication(String[] args, String input)
+            throws Exception {
+
+        InputStream originalIn = System.in;
+        PrintStream originalOut = System.out;
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        try {
+            System.setIn(new ByteArrayInputStream(
+                    input.getBytes(StandardCharsets.UTF_8)
+            ));
+
+            System.setOut(new PrintStream(output, true, "UTF-8"));
+
+            App.main(args);
+
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+
+        return output.toString("UTF-8");
     }
 
     private static int countOccurrences(String text, String fragment) {

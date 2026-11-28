@@ -32,15 +32,55 @@ LinguaHub — онлайн-рынок языковых курсов,
 
 ## Quick start
 
+Запуск на чистом компьютере занимает около 1 минуты
+(первая сборка скачивает зависимости Maven).
+
 ### Requirements
 
-- Java 17
-- Maven
-- Git
+| Tool  | Version   | Проверка        |
+| ----- | --------- | --------------- |
+| JDK   | 17 или новее | `java -version` |
+| Maven | 3.8 или новее | `mvn -version`  |
+| Git   | любая     | `git --version` |
 
-### Build and verification
+Нужен доступ к интернету для первой загрузки
+зависимостей Maven. Базы данных и других сервисов не требуется.
+
+### 1. Clone
+
+    git clone https://github.com/extwel/LinguaHub.git
+    cd LinguaHub
+
+### 2. Build and verification
 
     mvn clean verify
+
+Ожидаемый результат: `BUILD SUCCESS`, все тесты проходят,
+отчёт о покрытии — `target/site/jacoco/index.html`.
+
+### 3. Run
+
+    mvn exec:java "-Dexec.mainClass=kz.kaznaru.capstone.App"
+
+После запуска приложение показывает каталог курсов
+и просит ввести язык и уровень для поиска
+(например, `English` и `Beginner`), затем открывает главное меню.
+
+Короткий демонстрационный сценарий:
+
+| Шаг | Ввод | Результат |
+| --- | ---- | --------- |
+| 1 | `English`, `Beginner` | Поиск курса |
+| 2 | `1`, `1` | Курс English A1 в корзине |
+| 3 | `4`, `WELCOME10` | Скидка 10% по промокоду |
+| 4 | `6`, `GIFT5000` | Подарочный сертификат |
+| 5 | `7`, `1` | Покупка: 25 000 − 2 500 − 5 000 = 17 500 KZT |
+| 6 | `9`, `1`, затем `1` и номер урока | Прохождение уроков |
+| 7 | `10`, `1` | Сертификат о завершении (после всех уроков) |
+| 8 | `0` | Выход |
+
+Если в консоли Windows кириллица отображается
+неправильно, перед запуском выполните `chcp 65001`.
 
 ### Repository selection
 
@@ -972,7 +1012,7 @@ Builder ранее был в этом списке, но в M5 реализов�
 - [Pattern Register](docs/PATTERN_REGISTER.md)
 - [ADR-0001: Technology Stack](docs/adr/0001-technology-stack.md)
 - [ADR-0002: Pattern Selection](docs/adr/0002-pattern-selection.md)
-- [ADR-0003: Layered Architecture](docs/adr/0003-template.md)
+- [ADR-0003: Layered Architecture](docs/adr/0003-layered-architecture.md)
 - [ADR-0004: Pattern Audit](docs/adr/0004-pattern-audit.md)
 - [ADR-0005: Advanced Patterns and Extensibility](docs/adr/0005-advanced-patterns.md)
 - [ADR-0006: Second Repository — File Storage (CSV)](docs/adr/0006-file-course-repository.md)
@@ -1336,28 +1376,29 @@ JaCoCo используется для анализа
 
 Минимальный порог покрытия строк — 60%.
 
-Фактическое покрытие на момент завершения M5-02
+Фактическое покрытие релиза v1.0
 (`mvn clean verify`, отчёт `target/site/jacoco/index.html`):
 
 | Counter      | Covered / Total | Coverage |
 | ------------ | --------------: | -------: |
-| Lines        |     1163 / 1225 |   94.94% |
-| Instructions |     4349 / 4570 |   95.16% |
-| Branches     |       404 / 460 |   87.83% |
-| Methods      |       249 / 253 |   98.42% |
+| Lines        |     1173 / 1232 |   95.21% |
+| Instructions |     4373 / 4587 |   95.33% |
+| Branches     |       406 / 462 |   87.88% |
+| Methods      |       250 / 254 |   98.43% |
 | Classes      |         49 / 49 |  100.00% |
 
 ### Test results
 
-Результаты на момент завершения M5-02 (main после PR #102):
+Результаты релиза v1.0:
 
 | Metric                           | Result |
 | -------------------------------- | -----: |
-| Tests                            |    293 |
+| Tests                            |    296 |
 | Failures                         |      0 |
 | Errors                           |      0 |
 | Skipped                          |      0 |
 | Architecture tests               |    3/3 |
+| AppTest                          |    6/6 |
 | CourseRepositoryTest             |    9/9 |
 | FileCourseRepositoryContractTest |    9/9 |
 | FileCourseRepositoryTest         |  23/23 |
@@ -1381,7 +1422,7 @@ JaCoCo используется для анализа
 - Java release: 17.
 - JaCoCo coverage checks: passed.
 - Maven clean verify: BUILD SUCCESS.
-- Время сборки: 14.510 секунды.
+- Время сборки: 11.395 секунды.
 - CI (GitHub Actions) на main: success, включая Deliverables check.
 
 Результаты этапа M3 зафиксированы
@@ -1398,10 +1439,6 @@ JaCoCo используется для анализа
   механизм формирования уроков.
 - Имя студента при выдаче сертификата
   в консольном приложении задано заранее.
-- Повторная попытка завершить урок после
-  перехода в COMPLETED вызывает IllegalStateException.
-  Обработка этого исключения в App требует
-  отдельного исправления.
 - Промокоды и подарочные сертификаты заданы
   в коде CartService.
 - Отмена действий (Command) работает в пределах
@@ -1415,6 +1452,7 @@ JaCoCo используется для анализа
 - [v0.3 — M3: Advanced Patterns](https://github.com/extwel/LinguaHub/releases/tag/v0.3)
 - [v0.4 — M4: Architecture](https://github.com/extwel/LinguaHub/releases/tag/v0.4)
 - [v0.5 — M5: Teacher Review Corrections](https://github.com/extwel/LinguaHub/releases/tag/v0.5)
+- [v1.0 — Final release](https://github.com/extwel/LinguaHub/releases/tag/v1.0)
 
 Версия v0.2 фиксирует состояние проекта
 до рефакторинга Pattern Audit.
@@ -1429,6 +1467,10 @@ JaCoCo используется для анализа
 Версия v0.5 включает исправления по замечаниям
 преподавателя: BigDecimal, промокоды, B6, B7,
 паттерны Builder и Command, ADR-0007.
+
+Версия v1.0 — финальный релиз к защите: исправлена
+обработка ошибок консоли (FIX-06), README дополнен
+инструкцией запуска на чистом компьютере.
 
 
 ## M3 — Advanced Patterns
