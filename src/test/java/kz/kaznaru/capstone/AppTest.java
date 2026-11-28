@@ -368,6 +368,86 @@ class AppTest {
         assertTrue(result.contains("Использование:"), result);
     }
 
+    // FIX-07: конец ввода в любом месте не завершает приложение
+    // со stack trace
+    @Test
+    void shouldFinishGracefullyWhenInputEnds() throws Exception {
+
+        // Ввод закончился сразу после запуска
+        String atStartup = runApplication(new String[0], "");
+
+        assertTrue(atStartup.contains("Ввод завершён"), atStartup);
+
+        // Ввод закончился в главном меню
+        String inMainMenu = runApplication(new String[0],
+                "English\nBeginner\n");
+
+        assertTrue(inMainMenu.contains("Ввод завершён"), inMainMenu);
+
+        // Ввод закончился внутри меню курса
+        String inCourseMenu = runApplication(new String[0], String.join("\n",
+                "English", "Beginner",
+                "1", "1",
+                "7", "1",
+                "9", "1") + "\n");
+
+        assertTrue(inCourseMenu.contains("Прогресс курса"), inCourseMenu);
+        assertTrue(inCourseMenu.contains("Ввод завершён"), inCourseMenu);
+    }
+
+    // FIX-07: пробелы по краям не мешают выбору пунктов меню и ID
+    @Test
+    void shouldIgnoreSurroundingSpacesInInput() throws Exception {
+
+        String result = runApplication(new String[0], String.join("\n",
+                "English", "Beginner",
+                " 1 ", " 1 ",
+                "  2",
+                "0 "
+        ) + "\n");
+
+        assertTrue(result.contains("Курс успешно добавлен в корзину"), result);
+        assertTrue(result.contains("Итого к оплате: 25,000 KZT"), result);
+        assertFalse(result.contains("Неизвестная команда"), result);
+        assertFalse(result.contains("Ошибка"), result);
+        assertTrue(result.contains("Спасибо за использование LinguaHub"), result);
+    }
+
+    // FIX-07: меню 5 не сообщает об отмене несуществующей скидки
+    @Test
+    void shouldReportWhenThereIsNoDiscountToRemove() throws Exception {
+
+        String result = runApplication(new String[0], String.join("\n",
+                "English", "Beginner",
+                "1", "1",
+                "5",
+                "4", "WELCOME10",
+                "5",
+                "0"
+        ) + "\n");
+
+        assertEquals(1, countOccurrences(result,
+                "Скидка не была применена."), result);
+        assertEquals(1, countOccurrences(result,
+                "Скидка отменена."), result);
+    }
+
+    // FIX-07: ошибка записи файла данных при запуске
+    @Test
+    void shouldReportUnwritableDataFile(@TempDir Path tempDir) throws Exception {
+
+        // Родитель пути — обычный файл, создать каталог нельзя
+        Path regularFile = tempDir.resolve("not-a-directory.txt");
+        Files.writeString(regularFile, "x", StandardCharsets.UTF_8);
+
+        String result = runApplication(new String[]{
+                "file", regularFile.resolve("courses.csv").toString()}, "");
+
+        assertTrue(result.contains(
+                "Ошибка запуска: Не удалось записать файл курсов"), result);
+        assertTrue(result.contains("Использование:"), result);
+    }
+
     private static String runApplication(String[] args, String input)
             throws Exception {
 

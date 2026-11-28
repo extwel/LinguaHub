@@ -149,12 +149,38 @@ public class App {
         repository.save(new kz.kaznaru.capstone.domain.SpeakingCourseFactory().createCourse(5, "English Speaking B1", "English", "Intermediate", Money.of(35000), 50, "Курс разговорного английского языка.", true));
     }
 
+    // FIX-07: ввод закончился (Ctrl+Z / Ctrl+D или конец входного потока)
+    private static final class InputClosedException extends RuntimeException {
+
+        private InputClosedException() {
+            super("Ввод завершён");
+        }
+    }
+
+    // FIX-07: чтение строки без падения при конце ввода;
+    // пробелы по краям не влияют на выбор пунктов меню и ID
+    static String readLine(Scanner scanner) {
+
+        if (!scanner.hasNextLine()) {
+            throw new InputClosedException();
+        }
+
+        return scanner.nextLine().trim();
+    }
+
     // FIX-06: ошибки параметров запуска и повреждённого файла данных
     // выводятся понятным сообщением, а не stack trace.
+    // FIX-07: сюда же входит начальное заполнение — запись
+    // в файл данных может завершиться ошибкой ввода-вывода.
     static CourseRepository createRepositoryOrReport(String[] args) {
 
         try {
-            return createRepository(args);
+            CourseRepository repository = createRepository(args);
+
+            // M4-03: начальное заполнение пустого хранилища
+            seedCoursesIfEmpty(repository);
+
+            return repository;
 
         } catch (IllegalArgumentException
                  | IllegalStateException
@@ -176,9 +202,6 @@ public class App {
         if (repository == null) {
             return;
         }
-
-        // M4-03: начальное заполнение пустого хранилища
-        seedCoursesIfEmpty(repository);
 
         CourseService courseService =
                 new CourseService(repository);
@@ -208,151 +231,624 @@ public class App {
 
         Scanner scanner = new Scanner(System.in);
 
-        catalogConsole.displayCatalog();
+        // FIX-07: конец ввода завершает работу без stack trace
+        try {
 
-        System.out.println("\n--- Поиск курса ---");
+            catalogConsole.displayCatalog();
 
-        System.out.print("Введите язык курса: ");
-        String language = scanner.nextLine();
+            System.out.println("\n--- Поиск курса ---");
 
-        System.out.print("Введите уровень курса: ");
-        String level = scanner.nextLine();
+            System.out.print("Введите язык курса: ");
+            String language = readLine(scanner);
 
-        catalogConsole.searchCourses(language, level);
+            System.out.print("Введите уровень курса: ");
+            String level = readLine(scanner);
 
-        boolean running = true;
+            catalogConsole.searchCourses(language, level);
 
-        while (running) {
+            boolean running = true;
 
-            System.out.println("\n========== Корзина ==========");
-            System.out.println("1. Добавить курс в корзину");
-            System.out.println("2. Посмотреть корзину");
-            System.out.println("3. Удалить курс из корзины");
-            System.out.println("4. Применить промокод");
-            System.out.println("5. Отменить скидку");
-            System.out.println("6. Применить подарочный сертификат");
-            System.out.println("7. Оформить покупку");
-            System.out.println("8. Мои курсы");
-            System.out.println("9. Отслеживать прогресс курса");
-            System.out.println("10. Получить сертификат");
-            System.out.println("11. Отменить последнее действие");
-            System.out.println("0. Завершить работу");
-            System.out.println("=============================");
-            System.out.print("Выберите действие: ");
+            while (running) {
 
-            String choice = scanner.nextLine();
+                System.out.println("\n========== Корзина ==========");
+                System.out.println("1. Добавить курс в корзину");
+                System.out.println("2. Посмотреть корзину");
+                System.out.println("3. Удалить курс из корзины");
+                System.out.println("4. Применить промокод");
+                System.out.println("5. Отменить скидку");
+                System.out.println("6. Применить подарочный сертификат");
+                System.out.println("7. Оформить покупку");
+                System.out.println("8. Мои курсы");
+                System.out.println("9. Отслеживать прогресс курса");
+                System.out.println("10. Получить сертификат");
+                System.out.println("11. Отменить последнее действие");
+                System.out.println("0. Завершить работу");
+                System.out.println("=============================");
+                System.out.print("Выберите действие: ");
 
-            switch (choice) {
+                String choice = readLine(scanner);
 
-                // US-03
-                case "1":
-                    try {
-                        System.out.print("Введите ID курса: ");
+                switch (choice) {
 
-                        long courseId =
-                                Long.parseLong(scanner.nextLine());
+                    // US-03
+                    case "1":
+                        try {
+                            System.out.print("Введите ID курса: ");
 
-                        Course course =
-                                courseService.getCourseById(courseId);
+                            long courseId =
+                                    Long.parseLong(readLine(scanner));
 
-                        boolean added =
-                                cartHistory.execute(
-                                        new AddCourseCommand(cartService, course));
+                            Course course =
+                                    courseService.getCourseById(courseId);
 
-                        if (added) {
+                            boolean added =
+                                    cartHistory.execute(
+                                            new AddCourseCommand(cartService, course));
+
+                            if (added) {
+                                System.out.println(
+                                        "Курс успешно добавлен в корзину!");
+                            } else {
+                                System.out.println(
+                                        "Этот курс уже находится в корзине.");
+                            }
+
+                        } catch (NumberFormatException e) {
                             System.out.println(
-                                    "Курс успешно добавлен в корзину!");
-                        } else {
+                                    "Ошибка: введите корректный ID.");
+                        } catch (IllegalArgumentException e) {
                             System.out.println(
-                                    "Этот курс уже находится в корзине.");
+                                    "Ошибка: " + e.getMessage());
                         }
 
-                    } catch (NumberFormatException e) {
+                        break;
+
+                    // Просмотр корзины
+                    case "2":
+
                         System.out.println(
-                                "Ошибка: введите корректный ID.");
-                    } catch (IllegalArgumentException e) {
-                        System.out.println(
-                                "Ошибка: " + e.getMessage());
-                    }
+                                "\n======= Ваша корзина =======");
 
-                    break;
+                        if (cartService.getCourses().isEmpty()) {
 
-                // Просмотр корзины
-                case "2":
+                            System.out.println("Корзина пока пуста.");
 
-                    System.out.println(
-                            "\n======= Ваша корзина =======");
+                        } else {
 
-                    if (cartService.getCourses().isEmpty()) {
+                            for (Course course : cartService.getCourses()) {
 
-                        System.out.println("Корзина пока пуста.");
+                                System.out.println(
+                                        course.getId() + ". "
+                                                + course.getTitle() + " - "
+                                                + formatPrice(course.getPrice())
+                                );
+                            }
 
-                    } else {
-
-                        for (Course course : cartService.getCourses()) {
+                            System.out.println("----------------------------");
 
                             System.out.println(
-                                    course.getId() + ". "
-                                            + course.getTitle() + " - "
-                                            + formatPrice(course.getPrice())
+                                    "Первоначальная цена: "
+                                            + formatPrice(
+                                                    cartService.getTotalPrice())
+                            );
+
+                            System.out.println(
+                                    "Скидка: "
+                                            + formatPrice(
+                                                    cartService.getDiscountAmount())
+                            );
+
+
+                            // FIX-05: показываем применённый промокод
+
+                            cartService.getAppliedPromoCode().ifPresent(code ->
+
+                                    System.out.println("Промокод: " + code));
+
+                            System.out.println(
+                                    "Подарочный сертификат: "
+                                            + formatPrice(
+                                                    cartService.getGiftCertificateAmount())
+                            );
+
+                            System.out.println(
+                                    "Итого к оплате: "
+                                            + formatPrice(
+                                                    cartService.getFinalPrice())
                             );
                         }
 
-                        System.out.println("----------------------------");
+                        break;
+
+                    // US-04
+                    case "3":
+
+                        try {
+
+                            System.out.print(
+                                    "Введите ID курса для удаления: ");
+
+                            long courseId =
+                                    Long.parseLong(readLine(scanner));
+
+                            boolean removed =
+                                    cartHistory.execute(
+                                            new RemoveCourseCommand(cartService, courseId));
+
+                            if (removed) {
+
+                                System.out.println(
+                                        "Курс успешно удалён из корзины!");
+
+                                System.out.println(
+                                        "Итого: "
+                                                + formatPrice(
+                                                        cartService.getFinalPrice())
+                                );
+
+                            } else {
+
+                                System.out.println(
+                                        "Такого курса нет в корзине.");
+                            }
+
+                        } catch (NumberFormatException e) {
+
+                            System.out.println(
+                                    "Ошибка: введите корректный ID.");
+                        }
+
+                        break;
+
+                    // US-05
+                    case "4":
+
+                        try {
+
+                            if (cartService.getCourses().isEmpty()) {
+
+                                System.out.println(
+                                        "Сначала добавьте курс в корзину.");
+
+                                break;
+                            }
+
+                            // FIX-05: клиент вводит только промокод,
+                            // тип и размер скидки задаёт система
+                            System.out.print("Введите промокод: ");
+
+                            String promoCode = readLine(scanner);
+
+                            cartHistory.execute(
+                                    new ApplyPromoCodeCommand(cartService, promoCode));
+
+                            System.out.println(
+                                    "Скидка успешно применена по промокоду "
+                                            + cartService.getAppliedPromoCode()
+                                                    .orElse(promoCode.trim())
+                                            + "!");
+
+                            System.out.println(
+                                    "Размер скидки: "
+                                            + formatPrice(
+                                                    cartService.getDiscountAmount())
+                            );
+
+                            System.out.println(
+                                    "Итого к оплате: "
+                                            + formatPrice(
+                                                    cartService.getFinalPrice())
+                            );
+
+                        } catch (IllegalArgumentException e) {
+
+                            System.out.println(
+                                    "Ошибка: " + e.getMessage());
+                        }
+
+                        break;
+
+                    // Отмена скидки
+                    case "5":
+
+                        boolean discountRemoved = cartHistory.execute(
+                                new RemoveDiscountCommand(cartService));
+
+                        // FIX-07: без скидки не сообщаем о её отмене
+                        System.out.println(discountRemoved
+                                ? "Скидка отменена."
+                                : "Скидка не была применена.");
 
                         System.out.println(
-                                "Первоначальная цена: "
-                                        + formatPrice(
-                                                cartService.getTotalPrice())
-                        );
-
-                        System.out.println(
-                                "Скидка: "
-                                        + formatPrice(
-                                                cartService.getDiscountAmount())
-                        );
-
-
-                        // FIX-05: показываем применённый промокод
-
-                        cartService.getAppliedPromoCode().ifPresent(code ->
-
-                                System.out.println("Промокод: " + code));
-
-                        System.out.println(
-                                "Подарочный сертификат: "
-                                        + formatPrice(
-                                                cartService.getGiftCertificateAmount())
-                        );
-
-                        System.out.println(
-                                "Итого к оплате: "
+                                "Итого: "
                                         + formatPrice(
                                                 cartService.getFinalPrice())
                         );
-                    }
 
-                    break;
+                        break;
 
-                // US-04
-                case "3":
+                    // US-06
+                    case "6":
 
-                    try {
+                        try {
 
-                        System.out.print(
-                                "Введите ID курса для удаления: ");
+                            System.out.print(
+                                    "Введите код подарочного сертификата: ");
 
-                        long courseId =
-                                Long.parseLong(scanner.nextLine());
+                            String code = readLine(scanner);
 
-                        boolean removed =
-                                cartHistory.execute(
-                                        new RemoveCourseCommand(cartService, courseId));
-
-                        if (removed) {
+                            cartService.applyGiftCertificate(code);
 
                             System.out.println(
-                                    "Курс успешно удалён из корзины!");
+                                    "Сертификат успешно применён!");
+
+                            System.out.println(
+                                    "Сумма сертификата: "
+                                            + formatPrice(
+                                                    cartService.getGiftCertificateAmount())
+                            );
+
+                            System.out.println(
+                                    "Итого к оплате: "
+                                            + formatPrice(
+                                                    cartService.getFinalPrice())
+                            );
+
+                        } catch (IllegalArgumentException
+                                 | IllegalStateException e) {
+
+                            System.out.println(
+                                    "Ошибка: " + e.getMessage());
+                        }
+
+                        break;
+
+                    // US-07, US-08
+                    case "7":
+
+                        if (cartService.getCourses().isEmpty()) {
+
+                            System.out.println(
+                                    "Корзина пуста. Добавьте курс перед покупкой.");
+
+                            break;
+                        }
+
+                        try {
+
+                            // AUDIT-02: прямая работа с CartService
+                            Order summary =
+                                    cartService.prepareCheckout();
+
+                            System.out.println(
+                                    "\n======= Подтверждение покупки =======");
+
+                            System.out.println(
+                                    "Первоначальная стоимость: "
+                                            + formatPrice(summary.totalPrice())
+                            );
+
+                            System.out.println(
+                                    "Скидка: "
+                                            + formatPrice(summary.discountAmount())
+                            );
+
+                            System.out.println(
+                                    "Подарочный сертификат: "
+                                            + formatPrice(summary.certificateAmount())
+                            );
+
+                            System.out.println("------------------------------------");
+
+                            System.out.println(
+                                    "ИТОГО К ОПЛАТЕ: "
+                                            + formatPrice(summary.finalPrice())
+                            );
+
+                            System.out.println("------------------------------------");
+
+                            System.out.print(
+                                    "Подтвердить покупку? (1 - Да, 0 - Нет): ");
+
+                            String confirmation = readLine(scanner);
+
+                            if (confirmation.equals("1")) {
+
+                                BigDecimal paid =
+                                        cartService.purchaseCourses();
+
+                                // M5-02: покупку отменить нельзя
+                                cartHistory.clear();
+
+                                System.out.println(
+                                        "Покупка успешно подтверждена!");
+
+                                System.out.println(
+                                        "Сумма покупки: " + formatPrice(paid));
+
+                                System.out.println(
+                                        "Вы успешно зарегистрированы на курсах!");
+
+                                System.out.println("Корзина очищена.");
+
+                            } else {
+
+                                System.out.println("Покупка отменена.");
+                            }
+
+                        } catch (IllegalArgumentException
+                                 | IllegalStateException e) {
+
+                            System.out.println(
+                                    "Ошибка: " + e.getMessage());
+                        }
+
+                        break;
+
+                    // US-08: Мои курсы
+                    case "8":
+
+                        System.out.println(
+                                "\n========== Мои курсы ==========");
+
+                        if (cartService.getPurchasedCourses().isEmpty()) {
+
+                            System.out.println(
+                                    "У вас пока нет купленных курсов.");
+
+                        } else {
+
+                            for (Course course :
+                                    cartService.getPurchasedCourses()) {
+
+                                System.out.println(
+                                        "ID: " + course.getId());
+
+                                System.out.println(
+                                        "Название: " + course.getTitle());
+
+                                System.out.println(
+                                        "Язык: " + course.getLanguage());
+
+                                System.out.println(
+                                        "Уровень: " + course.getLevel());
+
+                                System.out.println(
+                                        "Статус: Вы зарегистрированы");
+
+                                System.out.println("----------------------------");
+                            }
+                        }
+
+                        break;
+
+                    // US-09: Отслеживание прогресса курса
+                    case "9":
+
+                        List<Course> purchasedCourses =
+                                cartService.getPurchasedCourses();
+
+                        if (purchasedCourses.isEmpty()) {
+
+                            System.out.println(
+                                    "Сначала приобретите курс.");
+
+                            break;
+                        }
+
+                        System.out.println(
+                                "\n======= Выберите курс =======");
+
+                        for (Course course : purchasedCourses) {
+
+                            System.out.println(
+                                    course.getId() + ". "
+                                            + course.getTitle());
+                        }
+
+                        System.out.print("Введите ID курса: ");
+
+                        try {
+
+                            long courseId =
+                                    Long.parseLong(readLine(scanner));
+
+                            Course selectedCourse =
+                                    courseService.getCourseById(courseId);
+
+                            // M3-03: открытие курса через Proxy
+                            CourseProgress progress =
+                                    courseAccess.openCourse(selectedCourse);
+
+                            boolean courseMenu = true;
+
+                            while (courseMenu) {
+
+                                System.out.println(
+                                        "\n======= " + selectedCourse.getTitle()
+                                                + " =======");
+
+                                System.out.println(
+                                        "Завершено уроков: "
+                                                + progress.getCompletedCount());
+
+                                System.out.println(
+                                        "Осталось уроков: "
+                                                + progress.getRemainingCount());
+
+                                System.out.printf(
+                                        Locale.US,
+                                        "Прогресс курса: %.1f%%%n",
+                                        progress.getCompletionPercentage());
+
+                                System.out.println("\nСписок уроков:");
+
+                                // M3-02: Iterator
+                                for (Lesson lesson : progress) {
+
+                                    boolean completed =
+                                            progress.getCompletedLessonIds()
+                                                    .contains(lesson.getId());
+
+                                    System.out.println(
+                                            lesson.getId() + ". "
+                                                    + lesson.getTitle()
+                                                    + (completed
+                                                    ? " [Завершён]"
+                                                    : " [Не завершён]")
+                                    );
+                                }
+
+                                System.out.println(
+                                        "\n1. Отметить урок завершённым");
+
+                                System.out.println(
+                                        "0. Вернуться в главное меню");
+
+                                System.out.print("Выберите действие: ");
+
+                                String progressChoice = readLine(scanner);
+
+                                if (progressChoice.equals("1")) {
+
+                                    System.out.print("Введите ID урока: ");
+
+                                    try {
+
+                                        long lessonId =
+                                                Long.parseLong(readLine(scanner));
+
+                                        // M3-03: завершение урока через Proxy
+                                        boolean completed =
+                                                courseAccess.completeLesson(
+                                                        courseId, lessonId);
+
+                                        if (completed) {
+
+                                            System.out.println(
+                                                    "Урок успешно завершён!");
+
+                                        } else {
+
+                                            System.out.println(
+                                                    "Этот урок уже завершён.");
+                                        }
+
+                                        if (progress.getCompletionPercentage()
+                                                == 100.0) {
+
+                                            System.out.println(
+                                                    "Поздравляем! Вы завершили курс!");
+                                        }
+
+                                    } catch (NumberFormatException e) {
+
+                                        System.out.println(
+                                                "Ошибка: введите корректный ID урока.");
+
+                                    // FIX-06: State запрещает завершение урока
+                                    // вне ACTIVE (например, после COMPLETED).
+                                    // Контракт State не меняется: консоль
+                                    // только сообщает об ошибке и продолжает работу.
+                                    } catch (IllegalArgumentException
+                                             | IllegalStateException e) {
+
+                                        System.out.println(
+                                                "Ошибка: " + e.getMessage());
+                                    }
+
+                                } else if (progressChoice.equals("0")) {
+
+                                    courseMenu = false;
+
+                                } else {
+
+                                    System.out.println(
+                                            "Неизвестная команда.");
+                                }
+                            }
+
+                        } catch (NumberFormatException e) {
+
+                            System.out.println(
+                                    "Ошибка: введите корректный ID курса.");
+
+                        } catch (IllegalArgumentException e) {
+
+                            System.out.println(
+                                    "Ошибка: " + e.getMessage());
+                        }
+
+                        break;
+
+                    // US-10: Получение сертификата
+                    case "10":
+
+                        List<Course> purchasedCoursesForCert =
+                                cartService.getPurchasedCourses();
+
+                        if (purchasedCoursesForCert.isEmpty()) {
+
+                            System.out.println(
+                                    "Сначала приобретите курс.");
+
+                            break;
+                        }
+
+                        System.out.println(
+                                "\n======= Выберите курс для получения сертификата =======");
+
+                        for (Course course : purchasedCoursesForCert) {
+
+                            System.out.println(
+                                    course.getId() + ". "
+                                            + course.getTitle());
+                        }
+
+                        System.out.print("Введите ID курса: ");
+
+                        try {
+
+                            long courseId =
+                                    Long.parseLong(readLine(scanner));
+
+                            CompletionCertificate certificate =
+                                    certificateService.issueCertificate(
+                                            courseId, "Student Name");
+
+                            System.out.println(
+                                    "Поздравляем! Вы получили сертификат о завершении курса.");
+
+                            System.out.println(
+                                    "Имя студента: "
+                                            + certificate.getStudentName());
+
+                            System.out.println(
+                                    "Название курса: "
+                                            + certificate.getCourseName());
+
+                        } catch (NumberFormatException e) {
+
+                            System.out.println(
+                                    "Ошибка: введите корректный ID курса.");
+
+                        } catch (IllegalArgumentException e) {
+
+                            System.out.println(
+                                    "Ошибка: " + e.getMessage());
+                        }
+
+                        break;
+
+                    // M5-02: Command — отмена последнего действия корзины
+                    case "11":
+
+                        Optional<String> undone = cartHistory.undo();
+
+                        if (undone.isPresent()) {
+
+                            System.out.println(
+                                    "Отменено: " + undone.get());
 
                             System.out.println(
                                     "Итого: "
@@ -363,492 +859,31 @@ public class App {
                         } else {
 
                             System.out.println(
-                                    "Такого курса нет в корзине.");
+                                    "Нет действий для отмены.");
                         }
-
-                    } catch (NumberFormatException e) {
-
-                        System.out.println(
-                                "Ошибка: введите корректный ID.");
-                    }
-
-                    break;
-
-                // US-05
-                case "4":
-
-                    try {
-
-                        if (cartService.getCourses().isEmpty()) {
-
-                            System.out.println(
-                                    "Сначала добавьте курс в корзину.");
-
-                            break;
-                        }
-
-                        // FIX-05: клиент вводит только промокод,
-                        // тип и размер скидки задаёт система
-                        System.out.print("Введите промокод: ");
-
-                        String promoCode = scanner.nextLine();
-
-                        cartHistory.execute(
-                                new ApplyPromoCodeCommand(cartService, promoCode));
-
-                        System.out.println(
-                                "Скидка успешно применена по промокоду "
-                                        + cartService.getAppliedPromoCode()
-                                                .orElse(promoCode.trim())
-                                        + "!");
-
-                        System.out.println(
-                                "Размер скидки: "
-                                        + formatPrice(
-                                                cartService.getDiscountAmount())
-                        );
-
-                        System.out.println(
-                                "Итого к оплате: "
-                                        + formatPrice(
-                                                cartService.getFinalPrice())
-                        );
-
-                    } catch (IllegalArgumentException e) {
-
-                        System.out.println(
-                                "Ошибка: " + e.getMessage());
-                    }
-
-                    break;
-
-                // Отмена скидки
-                case "5":
-
-                    cartHistory.execute(
-                            new RemoveDiscountCommand(cartService));
-
-                    System.out.println("Скидка отменена.");
-
-                    System.out.println(
-                            "Итого: "
-                                    + formatPrice(
-                                            cartService.getFinalPrice())
-                    );
-
-                    break;
-
-                // US-06
-                case "6":
-
-                    try {
-
-                        System.out.print(
-                                "Введите код подарочного сертификата: ");
-
-                        String code = scanner.nextLine();
-
-                        cartService.applyGiftCertificate(code);
-
-                        System.out.println(
-                                "Сертификат успешно применён!");
-
-                        System.out.println(
-                                "Сумма сертификата: "
-                                        + formatPrice(
-                                                cartService.getGiftCertificateAmount())
-                        );
-
-                        System.out.println(
-                                "Итого к оплате: "
-                                        + formatPrice(
-                                                cartService.getFinalPrice())
-                        );
-
-                    } catch (IllegalArgumentException
-                             | IllegalStateException e) {
-
-                        System.out.println(
-                                "Ошибка: " + e.getMessage());
-                    }
-
-                    break;
-
-                // US-07, US-08
-                case "7":
-
-                    if (cartService.getCourses().isEmpty()) {
-
-                        System.out.println(
-                                "Корзина пуста. Добавьте курс перед покупкой.");
 
                         break;
-                    }
 
-                    try {
+                    case "0":
 
-                        // AUDIT-02: прямая работа с CartService
-                        Order summary =
-                                cartService.prepareCheckout();
+                        running = false;
 
                         System.out.println(
-                                "\n======= Подтверждение покупки =======");
-
-                        System.out.println(
-                                "Первоначальная стоимость: "
-                                        + formatPrice(summary.totalPrice())
-                        );
-
-                        System.out.println(
-                                "Скидка: "
-                                        + formatPrice(summary.discountAmount())
-                        );
-
-                        System.out.println(
-                                "Подарочный сертификат: "
-                                        + formatPrice(summary.certificateAmount())
-                        );
-
-                        System.out.println("------------------------------------");
-
-                        System.out.println(
-                                "ИТОГО К ОПЛАТЕ: "
-                                        + formatPrice(summary.finalPrice())
-                        );
-
-                        System.out.println("------------------------------------");
-
-                        System.out.print(
-                                "Подтвердить покупку? (1 - Да, 0 - Нет): ");
-
-                        String confirmation = scanner.nextLine();
-
-                        if (confirmation.equals("1")) {
-
-                            BigDecimal paid =
-                                    cartService.purchaseCourses();
-
-                            // M5-02: покупку отменить нельзя
-                            cartHistory.clear();
-
-                            System.out.println(
-                                    "Покупка успешно подтверждена!");
-
-                            System.out.println(
-                                    "Сумма покупки: " + formatPrice(paid));
-
-                            System.out.println(
-                                    "Вы успешно зарегистрированы на курсах!");
-
-                            System.out.println("Корзина очищена.");
-
-                        } else {
-
-                            System.out.println("Покупка отменена.");
-                        }
-
-                    } catch (IllegalArgumentException
-                             | IllegalStateException e) {
-
-                        System.out.println(
-                                "Ошибка: " + e.getMessage());
-                    }
-
-                    break;
-
-                // US-08: Мои курсы
-                case "8":
-
-                    System.out.println(
-                            "\n========== Мои курсы ==========");
-
-                    if (cartService.getPurchasedCourses().isEmpty()) {
-
-                        System.out.println(
-                                "У вас пока нет купленных курсов.");
-
-                    } else {
-
-                        for (Course course :
-                                cartService.getPurchasedCourses()) {
-
-                            System.out.println(
-                                    "ID: " + course.getId());
-
-                            System.out.println(
-                                    "Название: " + course.getTitle());
-
-                            System.out.println(
-                                    "Язык: " + course.getLanguage());
-
-                            System.out.println(
-                                    "Уровень: " + course.getLevel());
-
-                            System.out.println(
-                                    "Статус: Вы зарегистрированы");
-
-                            System.out.println("----------------------------");
-                        }
-                    }
-
-                    break;
-
-                // US-09: Отслеживание прогресса курса
-                case "9":
-
-                    List<Course> purchasedCourses =
-                            cartService.getPurchasedCourses();
-
-                    if (purchasedCourses.isEmpty()) {
-
-                        System.out.println(
-                                "Сначала приобретите курс.");
+                                "Спасибо за использование LinguaHub!");
 
                         break;
-                    }
 
-                    System.out.println(
-                            "\n======= Выберите курс =======");
-
-                    for (Course course : purchasedCourses) {
+                    default:
 
                         System.out.println(
-                                course.getId() + ". "
-                                        + course.getTitle());
-                    }
-
-                    System.out.print("Введите ID курса: ");
-
-                    try {
-
-                        long courseId =
-                                Long.parseLong(scanner.nextLine());
-
-                        Course selectedCourse =
-                                courseService.getCourseById(courseId);
-
-                        // M3-03: открытие курса через Proxy
-                        CourseProgress progress =
-                                courseAccess.openCourse(selectedCourse);
-
-                        boolean courseMenu = true;
-
-                        while (courseMenu) {
-
-                            System.out.println(
-                                    "\n======= " + selectedCourse.getTitle()
-                                            + " =======");
-
-                            System.out.println(
-                                    "Завершено уроков: "
-                                            + progress.getCompletedCount());
-
-                            System.out.println(
-                                    "Осталось уроков: "
-                                            + progress.getRemainingCount());
-
-                            System.out.printf(
-                                    Locale.US,
-                                    "Прогресс курса: %.1f%%%n",
-                                    progress.getCompletionPercentage());
-
-                            System.out.println("\nСписок уроков:");
-
-                            // M3-02: Iterator
-                            for (Lesson lesson : progress) {
-
-                                boolean completed =
-                                        progress.getCompletedLessonIds()
-                                                .contains(lesson.getId());
-
-                                System.out.println(
-                                        lesson.getId() + ". "
-                                                + lesson.getTitle()
-                                                + (completed
-                                                ? " [Завершён]"
-                                                : " [Не завершён]")
-                                );
-                            }
-
-                            System.out.println(
-                                    "\n1. Отметить урок завершённым");
-
-                            System.out.println(
-                                    "0. Вернуться в главное меню");
-
-                            System.out.print("Выберите действие: ");
-
-                            String progressChoice = scanner.nextLine();
-
-                            if (progressChoice.equals("1")) {
-
-                                System.out.print("Введите ID урока: ");
-
-                                try {
-
-                                    long lessonId =
-                                            Long.parseLong(scanner.nextLine());
-
-                                    // M3-03: завершение урока через Proxy
-                                    boolean completed =
-                                            courseAccess.completeLesson(
-                                                    courseId, lessonId);
-
-                                    if (completed) {
-
-                                        System.out.println(
-                                                "Урок успешно завершён!");
-
-                                    } else {
-
-                                        System.out.println(
-                                                "Этот урок уже завершён.");
-                                    }
-
-                                    if (progress.getCompletionPercentage()
-                                            == 100.0) {
-
-                                        System.out.println(
-                                                "Поздравляем! Вы завершили курс!");
-                                    }
-
-                                } catch (NumberFormatException e) {
-
-                                    System.out.println(
-                                            "Ошибка: введите корректный ID урока.");
-
-                                // FIX-06: State запрещает завершение урока
-                                // вне ACTIVE (например, после COMPLETED).
-                                // Контракт State не меняется: консоль
-                                // только сообщает об ошибке и продолжает работу.
-                                } catch (IllegalArgumentException
-                                         | IllegalStateException e) {
-
-                                    System.out.println(
-                                            "Ошибка: " + e.getMessage());
-                                }
-
-                            } else if (progressChoice.equals("0")) {
-
-                                courseMenu = false;
-
-                            } else {
-
-                                System.out.println(
-                                        "Неизвестная команда.");
-                            }
-                        }
-
-                    } catch (NumberFormatException e) {
-
-                        System.out.println(
-                                "Ошибка: введите корректный ID курса.");
-
-                    } catch (IllegalArgumentException e) {
-
-                        System.out.println(
-                                "Ошибка: " + e.getMessage());
-                    }
-
-                    break;
-
-                // US-10: Получение сертификата
-                case "10":
-
-                    List<Course> purchasedCoursesForCert =
-                            cartService.getPurchasedCourses();
-
-                    if (purchasedCoursesForCert.isEmpty()) {
-
-                        System.out.println(
-                                "Сначала приобретите курс.");
-
-                        break;
-                    }
-
-                    System.out.println(
-                            "\n======= Выберите курс для получения сертификата =======");
-
-                    for (Course course : purchasedCoursesForCert) {
-
-                        System.out.println(
-                                course.getId() + ". "
-                                        + course.getTitle());
-                    }
-
-                    System.out.print("Введите ID курса: ");
-
-                    try {
-
-                        long courseId =
-                                Long.parseLong(scanner.nextLine());
-
-                        CompletionCertificate certificate =
-                                certificateService.issueCertificate(
-                                        courseId, "Student Name");
-
-                        System.out.println(
-                                "Поздравляем! Вы получили сертификат о завершении курса.");
-
-                        System.out.println(
-                                "Имя студента: "
-                                        + certificate.getStudentName());
-
-                        System.out.println(
-                                "Название курса: "
-                                        + certificate.getCourseName());
-
-                    } catch (NumberFormatException e) {
-
-                        System.out.println(
-                                "Ошибка: введите корректный ID курса.");
-
-                    } catch (IllegalArgumentException e) {
-
-                        System.out.println(
-                                "Ошибка: " + e.getMessage());
-                    }
-
-                    break;
-
-                // M5-02: Command — отмена последнего действия корзины
-                case "11":
-
-                    Optional<String> undone = cartHistory.undo();
-
-                    if (undone.isPresent()) {
-
-                        System.out.println(
-                                "Отменено: " + undone.get());
-
-                        System.out.println(
-                                "Итого: "
-                                        + formatPrice(
-                                                cartService.getFinalPrice())
-                        );
-
-                    } else {
-
-                        System.out.println(
-                                "Нет действий для отмены.");
-                    }
-
-                    break;
-
-                case "0":
-
-                    running = false;
-
-                    System.out.println(
-                            "Спасибо за использование LinguaHub!");
-
-                    break;
-
-                default:
-
-                    System.out.println(
-                            "Неизвестная команда. Попробуйте снова.");
+                                "Неизвестная команда. Попробуйте снова.");
+                }
             }
+
+        } catch (InputClosedException e) {
+
+            System.out.println(
+                    "\nВвод завершён. Спасибо за использование LinguaHub!");
         }
 
         scanner.close();
