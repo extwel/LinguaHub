@@ -1,0 +1,256 @@
+package kz.kaznaru.capstone;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import kz.kaznaru.capstone.domain.Course;
+import kz.kaznaru.capstone.domain.ExamPrepCourse;
+import kz.kaznaru.capstone.domain.ExamPrepCourseFactory;
+import kz.kaznaru.capstone.domain.LanguageCourse;
+import kz.kaznaru.capstone.domain.LanguageCourseFactory;
+import kz.kaznaru.capstone.domain.SpeakingCourse;
+import kz.kaznaru.capstone.domain.SpeakingCourseFactory;
+import kz.kaznaru.capstone.infra.FileCourseRepository;
+
+class FileCourseRepositoryTest {
+
+    private static final String HEADER =
+            "type,id,title,language,level,price,durationHours,description,available";
+
+    @TempDir
+    Path tempDir;
+
+    private Path dataFile() {
+        return tempDir.resolve("courses.csv");
+    }
+
+    private Course languageCourse(long id, String title, boolean available) {
+        return new LanguageCourseFactory().createCourse(
+                id, title, "English", "Beginner", 25000, 40,
+                "Базовый курс английского языка.", available);
+    }
+
+    private void writeData(String content) throws IOException {
+        Files.writeString(dataFile(), content, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void startsEmptyWhenFileDoesNotExist() {
+        FileCourseRepository repository = new FileCourseRepository(dataFile());
+
+        assertTrue(repository.findAll().isEmpty());
+        assertFalse(Files.exists(dataFile()));
+    }
+
+    @Test
+    void createsFileOnFirstSave() {
+        FileCourseRepository repository = new FileCourseRepository(dataFile());
+
+        repository.save(languageCourse(1, "English A1", true));
+
+        assertTrue(Files.exists(dataFile()));
+    }
+
+    @Test
+    void createsMissingParentDirectories() {
+        Path nested = tempDir.resolve("data").resolve("store").resolve("courses.csv");
+        FileCourseRepository repository = new FileCourseRepository(nested);
+
+        repository.save(languageCourse(1, "English A1", true));
+
+        assertTrue(Files.exists(nested));
+    }
+
+    @Test
+    void keepsCoursesAfterRestart() {
+        FileCourseRepository first = new FileCourseRepository(dataFile());
+        first.save(languageCourse(1, "English A1", true));
+        first.save(languageCourse(2, "English B2", false));
+
+        // Новый экземпляр на том же файле имитирует перезапуск приложения.
+        FileCourseRepository restarted = new FileCourseRepository(dataFile());
+
+        assertEquals(2, restarted.findAll().size());
+        assertEquals("English A1", restarted.findAll().get(0).getTitle());
+        assertEquals("English B2", restarted.findAll().get(1).getTitle());
+        assertEquals(1, restarted.findAvailableCourses().size());
+    }
+
+    @Test
+    void restoresAllCourseFields() {
+        Course original = languageCourse(7, "English A1", true);
+        new FileCourseRepository(dataFile()).save(original);
+
+        Course loaded = new FileCourseRepository(dataFile()).findById(7).orElseThrow();
+
+        assertEquals(original.getId(), loaded.getId());
+        assertEquals(original.getTitle(), loaded.getTitle());
+        assertEquals(original.getLanguage(), loaded.getLanguage());
+        assertEquals(original.getLevel(), loaded.getLevel());
+        assertEquals(original.getPrice(), loaded.getPrice());
+        assertEquals(original.getDurationHours(), loaded.getDurationHours());
+        assertEquals(original.getDescription(), loaded.getDescription());
+        assertEquals(original.isAvailable(), loaded.isAvailable());
+    }
+
+    @Test
+    void restoresCourseTypesThroughFactories() {
+        FileCourseRepository repository = new FileCourseRepository(dataFile());
+        repository.save(languageCourse(1, "English A1", true));
+        repository.save(new ExamPrepCourseFactory().createCourse(
+                2, "IELTS Preparation", "English", "Advanced", 60000, 80,
+                "Подготовка к IELTS.", false));
+        repository.save(new SpeakingCourseFactory().createCourse(
+                3, "English Speaking B1", "English", "Intermediate", 35000, 50,
+                "Разговорный английский.", true));
+
+        FileCourseRepository restarted = new FileCourseRepository(dataFile());
+
+        assertInstanceOf(LanguageCourse.class, restarted.findById(1).orElseThrow());
+        assertInstanceOf(ExamPrepCourse.class, restarted.findById(2).orElseThrow());
+        assertInstanceOf(SpeakingCourse.class, restarted.findById(3).orElseThrow());
+    }
+
+    @Test
+    void persistsReplacementOfCourseWithSameId() {
+        FileCourseRepository repository = new FileCourseRepository(dataFile());
+        repository.save(languageCourse(1, "English A1", true));
+        repository.save(languageCourse(1, "English A2", false));
+
+        FileCourseRepository restarted = new FileCourseRepository(dataFile());
+
+        assertEquals(1, restarted.findAll().size());
+        assertEquals("English A2", restarted.findById(1).orElseThrow().getTitle());
+        assertFalse(restarted.findById(1).orElseThrow().isAvailable());
+    }
+
+    @Test
+    void preservesSpecialCharactersInTextFields() {
+        String title = "English, \"Pro\" A1";
+        String description = "Строка 1, с запятой\nСтрока 2 с \"кавычками\"";
+        new FileCourseRepository(dataFile()).save(new LanguageCourseFactory().createCourse(
+                1, title, "English", "Beginner", 25000.5, 40, description, true));
+
+        Course loaded = new FileCourseRepository(dataFile()).findById(1).orElseThrow();
+
+        assertEquals(title, loaded.getTitle());
+        assertEquals(description, loaded.getDescription());
+        assertEquals(25000.5, loaded.getPrice());
+    }
+
+    @Test
+    void writesHumanReadableCsvWithHeader() throws IOException {
+        new FileCourseRepository(dataFile()).save(languageCourse(1, "English A1", true));
+
+        List<String> lines = Files.readAllLines(dataFile(), StandardCharsets.UTF_8);
+
+        assertEquals(HEADER, lines.get(0));
+        assertEquals(
+                "LANGUAGE,1,English A1,English,Beginner,25000.0,40,"
+                        + "Базовый курс английского языка.,true",
+                lines.get(1));
+    }
+
+    @Test
+    void readsFileWithWindowsLineEndings() throws IOException {
+        writeData(HEADER + "\r\n"
+                + "LANGUAGE,1,English A1,English,Beginner,25000.0,40,Описание,true\r\n");
+
+        FileCourseRepository repository = new FileCourseRepository(dataFile());
+
+        assertEquals("English A1", repository.findById(1).orElseThrow().getTitle());
+    }
+
+    @Test
+    void treatsEmptyFileAsEmptyRepository() throws IOException {
+        writeData("");
+
+        assertTrue(new FileCourseRepository(dataFile()).findAll().isEmpty());
+    }
+
+    @Test
+    void rejectsFileWithWrongHeader() throws IOException {
+        writeData("id,title\n1,English A1\n");
+
+        assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
+    }
+
+    @Test
+    void rejectsRecordWithMissingFields() throws IOException {
+        writeData(HEADER + "\nLANGUAGE,1,English A1\n");
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
+        assertTrue(error.getMessage().contains("№2"));
+    }
+
+    @Test
+    void rejectsUnknownCourseType() throws IOException {
+        writeData(HEADER + "\nVIDEO,1,English A1,English,Beginner,25000.0,40,Описание,true\n");
+
+        assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
+    }
+
+    @Test
+    void rejectsInvalidNumber() throws IOException {
+        writeData(HEADER + "\nLANGUAGE,abc,English A1,English,Beginner,25000.0,40,Описание,true\n");
+
+        assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
+    }
+
+    @Test
+    void rejectsInvalidBoolean() throws IOException {
+        writeData(HEADER + "\nLANGUAGE,1,English A1,English,Beginner,25000.0,40,Описание,yes\n");
+
+        assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
+    }
+
+    @Test
+    void rejectsRecordViolatingCourseRules() throws IOException {
+        writeData(HEADER + "\nLANGUAGE,1,English A1,English,Beginner,-5.0,40,Описание,true\n");
+
+        assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
+    }
+
+    @Test
+    void rejectsUnclosedQuote() throws IOException {
+        writeData(HEADER + "\nLANGUAGE,1,\"English A1,English,Beginner,25000.0,40,Описание,true\n");
+
+        assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
+    }
+
+    @Test
+    void rejectsUnknownCourseSubclassWithoutChangingData() {
+        FileCourseRepository repository = new FileCourseRepository(dataFile());
+        Course unknown = new Course(1, "Custom", "English", "Beginner",
+                1000, 10, "Неизвестный тип.", true) { };
+
+        assertThrows(IllegalArgumentException.class, () -> repository.save(unknown));
+        assertTrue(repository.findAll().isEmpty());
+        assertFalse(Files.exists(dataFile()));
+    }
+
+    @Test
+    void rejectsNullPath() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FileCourseRepository(null));
+    }
+}
