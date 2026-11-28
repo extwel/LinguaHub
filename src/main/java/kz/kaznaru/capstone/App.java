@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Scanner;
 
 import kz.kaznaru.capstone.domain.Cart;
-import kz.kaznaru.capstone.domain.CheckoutSummary;
+import kz.kaznaru.capstone.domain.Order;
 import kz.kaznaru.capstone.domain.CompletionCertificate;
 import kz.kaznaru.capstone.domain.Course;
 import kz.kaznaru.capstone.domain.CourseAccess;
@@ -450,7 +450,7 @@ public class App {
                     try {
 
                         // AUDIT-02: прямая работа с CartService
-                        CheckoutSummary summary =
+                        Order summary =
                                 cartService.prepareCheckout();
 
                         System.out.println(

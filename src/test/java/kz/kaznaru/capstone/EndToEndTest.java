@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import kz.kaznaru.capstone.domain.Cart;
-import kz.kaznaru.capstone.domain.CheckoutSummary;
+import kz.kaznaru.capstone.domain.Order;
 import kz.kaznaru.capstone.domain.CompletionCertificate;
 import kz.kaznaru.capstone.domain.Course;
 import kz.kaznaru.capstone.domain.CourseProgress;
@@ -78,7 +78,7 @@ class EndToEndTest {
 
         cartService.applyGiftCertificate("GIFT5000");
 
-        CheckoutSummary summary =
+        Order summary =
                 cartService.prepareCheckout();
 
         assertMoney("25000.0", summary.totalPrice());

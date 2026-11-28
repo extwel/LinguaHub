@@ -27,7 +27,7 @@ class CartCheckoutTest {
 
         service.addCourse(createCourse());
 
-        CheckoutSummary summary = service.prepareCheckout();
+        Order summary = service.prepareCheckout();
 
         assertMoney("25000.0", summary.totalPrice());
         assertMoney("0.0", summary.discountAmount());
@@ -46,7 +46,7 @@ class CartCheckoutTest {
                 new Discount(DiscountType.PERCENTAGE, Money.of(10))
         );
 
-        CheckoutSummary summary = service.prepareCheckout();
+        Order summary = service.prepareCheckout();
 
         assertMoney("2500.0", summary.discountAmount());
         assertMoney("22500.0", summary.finalPrice());
@@ -60,7 +60,7 @@ class CartCheckoutTest {
         service.addCourse(createCourse());
         service.applyGiftCertificate("GIFT5000");
 
-        CheckoutSummary summary = service.prepareCheckout();
+        Order summary = service.prepareCheckout();
 
         assertMoney("5000.0", summary.certificateAmount());
         assertMoney("20000.0", summary.finalPrice());
