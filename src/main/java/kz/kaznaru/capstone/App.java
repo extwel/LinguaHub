@@ -1,6 +1,7 @@
 
 package kz.kaznaru.capstone;
 
+import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -13,17 +14,22 @@ import kz.kaznaru.capstone.domain.Course;
 import kz.kaznaru.capstone.domain.CourseAccess;
 import kz.kaznaru.capstone.domain.CourseFactory;
 import kz.kaznaru.capstone.domain.CourseProgress;
+import kz.kaznaru.capstone.domain.CourseRepository;
 import kz.kaznaru.capstone.domain.Discount;
 import kz.kaznaru.capstone.domain.DiscountType;
 import kz.kaznaru.capstone.domain.ExamPrepCourseFactory;
 import kz.kaznaru.capstone.domain.LanguageCourseFactory;
 import kz.kaznaru.capstone.domain.Lesson;
+
 import kz.kaznaru.capstone.infra.InMemoryCourseRepository;
+import kz.kaznaru.capstone.infra.FileCourseRepository;
+
 import kz.kaznaru.capstone.service.CartService;
 import kz.kaznaru.capstone.service.CertificateService;
 import kz.kaznaru.capstone.service.CourseAccessProxy;
 import kz.kaznaru.capstone.service.CourseProgressService;
 import kz.kaznaru.capstone.service.CourseService;
+
 import kz.kaznaru.capstone.ui.CourseCatalogConsole;
 
 public class App {
@@ -31,14 +37,73 @@ public class App {
     private static final NumberFormat PRICE_FORMAT =
             NumberFormat.getNumberInstance(Locale.US);
 
+    // M4-03: путь к файловому хранилищу по умолчанию
+    private static final Path DEFAULT_DATA_PATH =
+            Path.of("data", "courses.csv");
+
     private static String formatPrice(double price) {
         return PRICE_FORMAT.format(price) + " KZT";
     }
 
-    public static void main(String[] args) {
+    // M4-03: выбор реализации Repository
+    static CourseRepository createRepository(String[] args) {
 
-        InMemoryCourseRepository repository =
-                new InMemoryCourseRepository();
+        String mode = args.length == 0
+                ? "memory"
+                : args[0].toLowerCase(Locale.ROOT);
+
+        switch (mode) {
+
+            case "memory":
+
+                if (args.length > 1) {
+                    throw new IllegalArgumentException(
+                            "Режим memory не принимает путь к файлу");
+                }
+
+                return new InMemoryCourseRepository();
+
+            case "file":
+
+                if (args.length > 2) {
+                    throw new IllegalArgumentException(
+                            "Использование: file [путь к CSV-файлу]");
+                }
+
+                return new FileCourseRepository(
+                        resolveFilePath(args)
+                );
+
+            default:
+
+                throw new IllegalArgumentException(
+                        "Неизвестный режим: " + mode
+                                + ". Используйте memory или file");
+        }
+    }
+
+    // M4-03: определение пути к файлу
+    static Path resolveFilePath(String[] args) {
+
+        if (args.length < 2) {
+            return DEFAULT_DATA_PATH;
+        }
+
+        if (args[1].isBlank()) {
+            throw new IllegalArgumentException(
+                    "Путь к файлу не должен быть пустым");
+        }
+
+        return Path.of(args[1]);
+    }
+
+    // M4-03: заполнение только пустого хранилища
+    static void seedCoursesIfEmpty(
+            CourseRepository repository) {
+
+        if (!repository.findAll().isEmpty()) {
+            return;
+        }
 
         CourseFactory languageFactory =
                 new LanguageCourseFactory();
@@ -75,6 +140,17 @@ public class App {
         ));
 
         repository.save(new kz.kaznaru.capstone.domain.SpeakingCourseFactory().createCourse(5, "English Speaking B1", "English", "Intermediate", 35000, 50, "Курс разговорного английского языка.", true));
+    }
+
+    public static void main(String[] args) {
+
+        // M4-03: выбор Repository параметром запуска
+        CourseRepository repository =
+                createRepository(args);
+
+        // M4-03: начальное заполнение пустого хранилища
+        seedCoursesIfEmpty(repository);
+
         CourseService courseService =
                 new CourseService(repository);
 
