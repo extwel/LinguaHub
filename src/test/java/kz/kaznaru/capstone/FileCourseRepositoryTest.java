@@ -1,5 +1,8 @@
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -38,7 +41,7 @@ class FileCourseRepositoryTest {
 
     private Course languageCourse(long id, String title, boolean available) {
         return new LanguageCourseFactory().createCourse(
-                id, title, "English", "Beginner", 25000, 40,
+                id, title, "English", "Beginner", Money.of(25000), 40,
                 "Базовый курс английского языка.", available);
     }
 
@@ -110,10 +113,10 @@ class FileCourseRepositoryTest {
         FileCourseRepository repository = new FileCourseRepository(dataFile());
         repository.save(languageCourse(1, "English A1", true));
         repository.save(new ExamPrepCourseFactory().createCourse(
-                2, "IELTS Preparation", "English", "Advanced", 60000, 80,
+                2, "IELTS Preparation", "English", "Advanced", Money.of(60000), 80,
                 "Подготовка к IELTS.", false));
         repository.save(new SpeakingCourseFactory().createCourse(
-                3, "English Speaking B1", "English", "Intermediate", 35000, 50,
+                3, "English Speaking B1", "English", "Intermediate", Money.of(35000), 50,
                 "Разговорный английский.", true));
 
         FileCourseRepository restarted = new FileCourseRepository(dataFile());
@@ -141,13 +144,13 @@ class FileCourseRepositoryTest {
         String title = "English, \"Pro\" A1";
         String description = "Строка 1, с запятой\nСтрока 2 с \"кавычками\"";
         new FileCourseRepository(dataFile()).save(new LanguageCourseFactory().createCourse(
-                1, title, "English", "Beginner", 25000.5, 40, description, true));
+                1, title, "English", "Beginner", Money.of("25000.5"), 40, description, true));
 
         Course loaded = new FileCourseRepository(dataFile()).findById(1).orElseThrow();
 
         assertEquals(title, loaded.getTitle());
         assertEquals(description, loaded.getDescription());
-        assertEquals(25000.5, loaded.getPrice());
+        assertMoney("25000.5", loaded.getPrice());
     }
 
     @Test
@@ -158,7 +161,8 @@ class FileCourseRepositoryTest {
 
         assertEquals(HEADER, lines.get(0));
         assertEquals(
-                "LANGUAGE,1,English A1,English,Beginner,25000.0,40,"
+                // REFACTOR-01: цена пишется как BigDecimal с 2 знаками
+                "LANGUAGE,1,English A1,English,Beginner,25000.00,40,"
                         + "Базовый курс английского языка.,true",
                 lines.get(1));
     }
@@ -171,6 +175,27 @@ class FileCourseRepositoryTest {
         FileCourseRepository repository = new FileCourseRepository(dataFile());
 
         assertEquals("English A1", repository.findById(1).orElseThrow().getTitle());
+    }
+
+    // REFACTOR-01: файлы, записанные до перехода на BigDecimal, читаются
+    @Test
+    void readsPriceWrittenInOldDoubleFormat() throws IOException {
+        writeData(HEADER + "\n"
+                + "LANGUAGE,1,English A1,English,Beginner,25000.0,40,Описание,true\n"
+                + "LANGUAGE,2,English B2,English,Beginner,1234.5,40,Описание,true\n");
+
+        FileCourseRepository repository = new FileCourseRepository(dataFile());
+
+        assertMoney("25000.00", repository.findById(1).orElseThrow().getPrice());
+        assertMoney("1234.50", repository.findById(2).orElseThrow().getPrice());
+    }
+
+    @Test
+    void rejectsInvalidPrice() throws IOException {
+        writeData(HEADER + "\nLANGUAGE,1,English A1,English,Beginner,abc,40,Описание,true\n");
+
+        assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
     }
 
     @Test
@@ -251,7 +276,7 @@ class FileCourseRepositoryTest {
     void rejectsUnknownCourseSubclassWithoutChangingData() {
         FileCourseRepository repository = new FileCourseRepository(dataFile());
         Course unknown = new Course(1, "Custom", "English", "Beginner",
-                1000, 10, "Неизвестный тип.", true) { };
+                Money.of(1000), 10, "Неизвестный тип.", true) { };
 
         assertThrows(IllegalArgumentException.class, () -> repository.save(unknown));
         assertTrue(repository.findAll().isEmpty());

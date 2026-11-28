@@ -1,6 +1,11 @@
 
 package kz.kaznaru.capstone;
 
+import java.math.BigDecimal;
+
+import kz.kaznaru.capstone.domain.Money;
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,7 +42,7 @@ class EndToEndTest {
                 "English A1",
                 "English",
                 "Beginner",
-                25000,
+                Money.of(25000),
                 40,
                 "English course",
                 true
@@ -57,18 +62,18 @@ class EndToEndTest {
 
         assertEquals(1, searchResults.size());
         assertEquals("English A1", searchResults.get(0).getTitle());
-        assertEquals(25000.0, searchResults.get(0).getPrice());
+        assertMoney("25000.0", searchResults.get(0).getPrice());
 
         // 3. Добавляем курс в корзину
         CartService cartService =
                 new CartService(new Cart());
 
         assertTrue(cartService.addCourse(searchResults.get(0)));
-        assertEquals(25000.0, cartService.getTotalPrice());
+        assertMoney("25000.0", cartService.getTotalPrice());
 
         // 4. Применяем скидку 10% и сертификат GIFT5000
         cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, 10)
+                new Discount(DiscountType.PERCENTAGE, Money.of(10))
         );
 
         cartService.applyGiftCertificate("GIFT5000");
@@ -76,15 +81,15 @@ class EndToEndTest {
         CheckoutSummary summary =
                 cartService.prepareCheckout();
 
-        assertEquals(25000.0, summary.totalPrice());
-        assertEquals(2500.0, summary.discountAmount());
-        assertEquals(5000.0, summary.certificateAmount());
-        assertEquals(17500.0, summary.finalPrice());
+        assertMoney("25000.0", summary.totalPrice());
+        assertMoney("2500.0", summary.discountAmount());
+        assertMoney("5000.0", summary.certificateAmount());
+        assertMoney("17500.0", summary.finalPrice());
 
         // 5. Подтверждаем покупку
-        double paidAmount = cartService.purchaseCourses();
+        BigDecimal paidAmount = cartService.purchaseCourses();
 
-        assertEquals(17500.0, paidAmount);
+        assertMoney("17500.0", paidAmount);
         assertTrue(cartService.isPurchased(1));
         assertTrue(cartService.getCourses().isEmpty());
 

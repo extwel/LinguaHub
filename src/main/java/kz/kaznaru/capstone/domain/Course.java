@@ -1,11 +1,13 @@
 package kz.kaznaru.capstone.domain;
 
+import java.math.BigDecimal;
+
 public abstract class Course {
     private final long id;
     private final String title;
     private final String language;
     private final String level;
-    private final double price;
+    private final BigDecimal price;
     private final int durationHours;
     private final String description;
     private final boolean available;
@@ -15,7 +17,7 @@ public abstract class Course {
             String title,
             String language,
             String level,
-            double price,
+            BigDecimal price,
             int durationHours,
             String description,
             boolean available
@@ -37,7 +39,12 @@ public abstract class Course {
             throw new IllegalArgumentException("Уровень курса не должен быть пустым");
         }
 
-        if (price < 0) {
+        // REFACTOR-01: цена хранится в BigDecimal с масштабом 2
+        if (price == null) {
+            throw new IllegalArgumentException("Цена не должна быть пустой");
+        }
+
+        if (Money.isNegative(price)) {
             throw new IllegalArgumentException("Цена не может быть отрицательной");
         }
 
@@ -53,7 +60,7 @@ public abstract class Course {
         this.title = title;
         this.language = language;
         this.level = level;
-        this.price = price;
+        this.price = Money.normalize(price);
         this.durationHours = durationHours;
         this.description = description;
         this.available = available;
@@ -75,7 +82,7 @@ public abstract class Course {
         return level;
     }
 
-    public double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 

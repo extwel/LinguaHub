@@ -1,6 +1,7 @@
 
 package kz.kaznaru.capstone.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -66,16 +67,16 @@ public class CartService {
         enrollment.addObserver(logger);
 
         certificates.put("GIFT5000",
-                new GiftCertificate("GIFT5000", 5000));
+                new GiftCertificate("GIFT5000", Money.of(5000)));
 
         certificates.put("GIFT10000",
-                new GiftCertificate("GIFT10000", 10000));
+                new GiftCertificate("GIFT10000", Money.of(10000)));
 
         certificates.put("GIFT50000",
-                new GiftCertificate("GIFT50000", 50000));
+                new GiftCertificate("GIFT50000", Money.of(50000)));
 
         GiftCertificate usedCertificate =
-                new GiftCertificate("USED1000", 1000);
+                new GiftCertificate("USED1000", Money.of(1000));
 
         usedCertificate.use();
 
@@ -124,14 +125,15 @@ public class CartService {
         return discount;
     }
 
-    public double getDiscountAmount() {
+    // REFACTOR-01: денежные суммы в BigDecimal
+    public BigDecimal getDiscountAmount() {
 
         if (discount == null) {
-            return 0.0;
+            return Money.ZERO;
         }
 
         if (discount.getType() == DiscountType.FIXED) {
-            return Math.min(
+            return Money.min(
                     discount.getValue(),
                     cart.getTotalPrice()
             );
@@ -140,11 +142,11 @@ public class CartService {
         return discount.calculateDiscount(cart.getTotalPrice());
     }
 
-    public double getDiscountedTotalPrice() {
+    public BigDecimal getDiscountedTotalPrice() {
 
-        return Math.max(
-                0,
-                cart.getTotalPrice() - getDiscountAmount()
+        return Money.subtractNotBelowZero(
+                cart.getTotalPrice(),
+                getDiscountAmount()
         );
     }
 
@@ -181,7 +183,7 @@ public class CartService {
                     "Сертификат уже применён к заказу");
         }
 
-        if (getDiscountedTotalPrice() <= 0) {
+        if (!Money.isPositive(getDiscountedTotalPrice())) {
             throw new IllegalArgumentException(
                     "Заказ уже не требует оплаты");
         }
@@ -191,24 +193,23 @@ public class CartService {
         appliedCertificate = certificate;
     }
 
-    public double getGiftCertificateAmount() {
+    public BigDecimal getGiftCertificateAmount() {
 
         if (appliedCertificate == null) {
-            return 0.0;
+            return Money.ZERO;
         }
 
-        return Math.min(
+        return Money.min(
                 appliedCertificate.getAmount(),
                 getDiscountedTotalPrice()
         );
     }
 
-    public double getFinalPrice() {
+    public BigDecimal getFinalPrice() {
 
-        return Math.max(
-                0,
-                getDiscountedTotalPrice()
-                        - getGiftCertificateAmount()
+        return Money.subtractNotBelowZero(
+                getDiscountedTotalPrice(),
+                getGiftCertificateAmount()
         );
     }
 
@@ -239,7 +240,7 @@ public class CartService {
         );
     }
 
-    public double purchaseCourses() {
+    public BigDecimal purchaseCourses() {
 
         if (cart.getCourses().isEmpty()) {
             throw new IllegalArgumentException(
@@ -258,26 +259,25 @@ public class CartService {
                         "Курс уже куплен");
             }
 
-            if (!Double.isFinite(course.getPrice())
-                    || course.getPrice() < 0) {
+            if (Money.isNegative(course.getPrice())) {
 
                 throw new IllegalArgumentException(
                         "Некорректная стоимость курса");
             }
         }
 
-        double finalPrice = getFinalPrice();
+        BigDecimal finalPrice = getFinalPrice();
 
-        if (!Double.isFinite(finalPrice) || finalPrice < 0) {
+        if (Money.isNegative(finalPrice)) {
             throw new IllegalArgumentException(
                     "Некорректная стоимость заказа");
         }
 
-        double certificateAmount =
+        BigDecimal certificateAmount =
                 getGiftCertificateAmount();
 
         // M3-01: оплата через Adapter
-        if (finalPrice > 0
+        if (Money.isPositive(finalPrice)
                 && !paymentProcessor.pay(finalPrice)) {
 
             throw new IllegalArgumentException(
@@ -289,7 +289,7 @@ public class CartService {
         // Если сертификат не уменьшил стоимость,
         // он остаётся неиспользованным.
         if (appliedCertificate != null
-                && certificateAmount > 0) {
+                && Money.isPositive(certificateAmount)) {
 
             appliedCertificate.use();
         }
@@ -328,7 +328,7 @@ public class CartService {
         return cart.getCourses();
     }
 
-    public double getTotalPrice() {
+    public BigDecimal getTotalPrice() {
         return cart.getTotalPrice();
     }
 }

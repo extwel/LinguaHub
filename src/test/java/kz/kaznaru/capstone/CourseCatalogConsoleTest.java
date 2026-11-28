@@ -1,6 +1,8 @@
 
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 
@@ -22,7 +24,7 @@ class CourseCatalogConsoleTest {
 
         repository.save(factory.createCourse(
                 1, "English A1", "English", "Beginner",
-                25000, 40, "Начальный курс английского", true));
+                Money.of(25000), 40, "Начальный курс английского", true));
 
         CourseService courseService = new CourseService(repository);
         CourseCatalogConsole console = new CourseCatalogConsole(courseService);
@@ -72,7 +74,7 @@ class CourseCatalogConsoleTest {
 
         repository.save(factory.createCourse(
                 1, "English A1", "English", "Beginner",
-                25000, 40, "Начальный курс английского", true));
+                Money.of(25000), 40, "Начальный курс английского", true));
 
         CourseService courseService = new CourseService(repository);
         CourseCatalogConsole console = new CourseCatalogConsole(courseService);
@@ -103,7 +105,7 @@ class CourseCatalogConsoleTest {
 
         repository.save(factory.createCourse(
                 2, "IELTS Preparation", "English", "Advanced",
-                60000, 80, "Подготовка к IELTS", false));
+                Money.of(60000), 80, "Подготовка к IELTS", false));
 
         CourseService courseService = new CourseService(repository);
         CourseCatalogConsole console = new CourseCatalogConsole(courseService);
@@ -130,7 +132,7 @@ class CourseCatalogConsoleTest {
 
         repository.save(factory.createCourse(
                 1, "English A1", "English", "Beginner",
-                25000, 40, "Начальный курс английского", true));
+                Money.of(25000), 40, "Начальный курс английского", true));
 
         CourseService courseService = new CourseService(repository);
         CourseCatalogConsole console = new CourseCatalogConsole(courseService);
@@ -161,7 +163,7 @@ class CourseCatalogConsoleTest {
 
         repository.save(factory.createCourse(
                 4, "IELTS Preparation", "English", "Advanced",
-                60000, 80, "Подготовка к IELTS", false));
+                Money.of(60000), 80, "Подготовка к IELTS", false));
 
         CourseService courseService = new CourseService(repository);
         CourseCatalogConsole console = new CourseCatalogConsole(courseService);

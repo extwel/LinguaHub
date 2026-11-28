@@ -1,5 +1,10 @@
 package kz.kaznaru.capstone;
 
+import java.math.BigDecimal;
+
+import kz.kaznaru.capstone.domain.Money;
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,12 +30,12 @@ class PurchaseTest {
 
         firstCourse = new LanguageCourse(
                 1, "English A1", "English", "Beginner",
-                25000, 40, "English course", true
+                Money.of(25000), 40, "English course", true
         );
 
         secondCourse = new LanguageCourse(
                 2, "English B2", "English", "Upper-Intermediate",
-                45000, 60, "English course", true
+                Money.of(45000), 60, "English course", true
         );
     }
 
@@ -39,9 +44,9 @@ class PurchaseTest {
 
         cartService.addCourse(firstCourse);
 
-        double paid = cartService.purchaseCourses();
+        BigDecimal paid = cartService.purchaseCourses();
 
-        assertEquals(25000.0, paid);
+        assertMoney("25000.0", paid);
         assertTrue(cartService.isPurchased(1));
         assertEquals(1,
                 cartService.getPurchasedCourses().size());
@@ -53,7 +58,7 @@ class PurchaseTest {
         cartService.addCourse(firstCourse);
         cartService.addCourse(secondCourse);
 
-        assertEquals(70000.0,
+        assertMoney("70000.0",
                 cartService.purchaseCourses());
 
         assertEquals(2,
@@ -71,7 +76,7 @@ class PurchaseTest {
         cartService.purchaseCourses();
 
         assertTrue(cartService.getCourses().isEmpty());
-        assertEquals(0.0, cartService.getTotalPrice());
+        assertMoney("0.0", cartService.getTotalPrice());
     }
 
     @Test
@@ -100,11 +105,11 @@ class PurchaseTest {
         cartService.addCourse(firstCourse);
 
         cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, 10));
+                new Discount(DiscountType.PERCENTAGE, Money.of(10)));
 
         cartService.applyGiftCertificate("GIFT5000");
 
-        assertEquals(17500.0,
+        assertMoney("17500.0",
                 cartService.purchaseCourses());
 
         assertTrue(cartService.isPurchased(1));
@@ -116,12 +121,12 @@ class PurchaseTest {
         cartService.addCourse(firstCourse);
 
         cartService.applyDiscount(
-                new Discount(DiscountType.FIXED, 5000));
+                new Discount(DiscountType.FIXED, Money.of(5000)));
 
         cartService.purchaseCourses();
 
         assertNull(cartService.getDiscount());
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.getDiscountAmount());
     }
 
@@ -135,10 +140,10 @@ class PurchaseTest {
 
         cartService.addCourse(secondCourse);
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.getGiftCertificateAmount());
 
-        assertEquals(45000.0,
+        assertMoney("45000.0",
                 cartService.getFinalPrice());
 
         // FIX-03 (B6): списанный сертификат — ошибка состояния
@@ -166,7 +171,7 @@ class PurchaseTest {
 
         cartService.applyGiftCertificate("GIFT50000");
 
-        assertEquals(0.0,
+        assertMoney("0.0",
                 cartService.purchaseCourses());
 
         assertTrue(cartService.isPurchased(1));
@@ -186,17 +191,22 @@ class PurchaseTest {
     @Test
     void shouldRejectInvalidCoursePrice() {
 
-        Course invalidCourse = new LanguageCourse(
-                3, "Invalid course", "English", "Beginner",
-                Double.NaN, 40, "Test course", true
-        );
-
-        cartService.addCourse(invalidCourse);
+        // REFACTOR-01: с BigDecimal цена не может быть NaN,
+        // а отсутствующая или отрицательная цена отклоняется
+        // ещё при создании курса и не попадает в корзину.
+        assertThrows(IllegalArgumentException.class,
+                () -> new LanguageCourse(
+                        3, "Invalid course", "English", "Beginner",
+                        null, 40, "Test course", true
+                ));
 
         assertThrows(IllegalArgumentException.class,
-                cartService::purchaseCourses);
+                () -> new LanguageCourse(
+                        3, "Invalid course", "English", "Beginner",
+                        Money.of(-1), 40, "Test course", true
+                ));
 
         assertTrue(cartService.getPurchasedCourses().isEmpty());
-        assertEquals(1, cartService.getCourses().size());
+        assertTrue(cartService.getCourses().isEmpty());
     }
 }

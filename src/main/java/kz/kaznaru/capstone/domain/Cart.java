@@ -1,5 +1,6 @@
 package kz.kaznaru.capstone.domain;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -37,9 +38,10 @@ public class Cart {
         return Collections.unmodifiableList(courses);
     }
 
-    public double getTotalPrice() {
+    // REFACTOR-01: сумма в BigDecimal без ошибок округления double
+    public BigDecimal getTotalPrice() {
         return courses.stream()
-                .mapToDouble(Course::getPrice)
-                .sum();
+                .map(Course::getPrice)
+                .reduce(Money.ZERO, BigDecimal::add);
     }
 }

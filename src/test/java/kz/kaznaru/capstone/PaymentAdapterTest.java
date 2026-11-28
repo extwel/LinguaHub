@@ -1,6 +1,9 @@
 
 package kz.kaznaru.capstone;
 
+import java.math.BigDecimal;
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -17,7 +20,7 @@ class PaymentAdapterTest {
                 "English A1",
                 "English",
                 "A1",
-                25000,
+                Money.of(25000),
                 40,
                 "English course",
                 true
@@ -32,7 +35,7 @@ class PaymentAdapterTest {
                         new LegacyPaymentSystem()
                 );
 
-        assertTrue(processor.pay(25000));
+        assertTrue(processor.pay(new BigDecimal("25000")));
     }
 
     @Test
@@ -43,7 +46,7 @@ class PaymentAdapterTest {
                         new LegacyPaymentSystem(false)
                 );
 
-        assertFalse(processor.pay(25000));
+        assertFalse(processor.pay(new BigDecimal("25000")));
     }
 
     @Test
@@ -68,7 +71,7 @@ class PaymentAdapterTest {
         PaymentProcessor processor =
                 new PaymentAdapter(system);
 
-        assertTrue(processor.pay(17500));
+        assertTrue(processor.pay(new BigDecimal("17500")));
     }
 
     @Test
@@ -93,7 +96,7 @@ class PaymentAdapterTest {
         PaymentProcessor processor =
                 new PaymentAdapter(system);
 
-        assertTrue(processor.pay(1234.56));
+        assertTrue(processor.pay(new BigDecimal("1234.56")));
     }
 
     @Test
@@ -118,7 +121,7 @@ class PaymentAdapterTest {
         PaymentProcessor processor =
                 new PaymentAdapter(system);
 
-        assertTrue(processor.pay(1.005));
+        assertTrue(processor.pay(new BigDecimal("1.005")));
     }
 
     @Test
@@ -131,7 +134,7 @@ class PaymentAdapterTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> processor.pay(-100)
+                () -> processor.pay(new BigDecimal("-100"))
         );
     }
 
@@ -143,15 +146,11 @@ class PaymentAdapterTest {
                         new LegacyPaymentSystem()
                 );
 
+        // REFACTOR-01: BigDecimal не может быть NaN или Infinity,
+        // поэтому некорректной суммой остаётся только отсутствие суммы.
         assertThrows(
                 IllegalArgumentException.class,
-                () -> processor.pay(Double.NaN)
-        );
-
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> processor.pay(
-                        Double.POSITIVE_INFINITY)
+                () -> processor.pay(null)
         );
     }
 
@@ -165,7 +164,8 @@ class PaymentAdapterTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> processor.pay(Double.MAX_VALUE)
+                // REFACTOR-01: сумма в тиынах не помещается в long
+                () -> processor.pay(new BigDecimal("1E30"))
         );
     }
 
@@ -179,7 +179,7 @@ class PaymentAdapterTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> processor.pay(0.001)
+                () -> processor.pay(new BigDecimal("0.001"))
         );
     }
 
@@ -191,7 +191,7 @@ class PaymentAdapterTest {
                         new LegacyPaymentSystem(false)
                 );
 
-        assertTrue(processor.pay(0));
+        assertTrue(processor.pay(new BigDecimal("0")));
     }
 
     @Test
@@ -227,8 +227,8 @@ class PaymentAdapterTest {
 
         service.addCourse(createCourse());
 
-        assertEquals(
-                25000.0,
+        assertMoney(
+                "25000.0",
                 service.purchaseCourses()
         );
 
@@ -312,14 +312,14 @@ class PaymentAdapterTest {
         service.applyDiscount(
                 new Discount(
                         DiscountType.PERCENTAGE,
-                        10
+                        Money.of(10)
                 )
         );
 
         service.applyGiftCertificate("GIFT5000");
 
-        assertEquals(
-                17500.0,
+        assertMoney(
+                "17500.0",
                 service.purchaseCourses()
         );
 
@@ -342,7 +342,7 @@ class PaymentAdapterTest {
         service.applyDiscount(
                 new Discount(
                         DiscountType.PERCENTAGE,
-                        10
+                        Money.of(10)
                 )
         );
 
@@ -360,18 +360,18 @@ class PaymentAdapterTest {
                 service.getCourses().size()
         );
 
-        assertEquals(
-                2500.0,
+        assertMoney(
+                "2500.0",
                 service.getDiscountAmount()
         );
 
-        assertEquals(
-                5000.0,
+        assertMoney(
+                "5000.0",
                 service.getGiftCertificateAmount()
         );
 
-        assertEquals(
-                17500.0,
+        assertMoney(
+                "17500.0",
                 service.getFinalPrice()
         );
     }
@@ -393,8 +393,8 @@ class PaymentAdapterTest {
 
         service.applyGiftCertificate("GIFT50000");
 
-        assertEquals(
-                0.0,
+        assertMoney(
+                "0.0",
                 service.purchaseCourses()
         );
 

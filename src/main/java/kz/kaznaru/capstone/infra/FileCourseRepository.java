@@ -18,6 +18,7 @@ import kz.kaznaru.capstone.domain.ExamPrepCourse;
 import kz.kaznaru.capstone.domain.ExamPrepCourseFactory;
 import kz.kaznaru.capstone.domain.LanguageCourse;
 import kz.kaznaru.capstone.domain.LanguageCourseFactory;
+import kz.kaznaru.capstone.domain.Money;
 import kz.kaznaru.capstone.domain.SpeakingCourse;
 import kz.kaznaru.capstone.domain.SpeakingCourseFactory;
 
@@ -145,7 +146,7 @@ public class FileCourseRepository implements CourseRepository {
                 escape(course.getTitle()),
                 escape(course.getLanguage()),
                 escape(course.getLevel()),
-                String.valueOf(course.getPrice()),
+                course.getPrice().toPlainString(),
                 String.valueOf(course.getDurationHours()),
                 escape(course.getDescription()),
                 String.valueOf(course.isAvailable()));
@@ -167,7 +168,7 @@ public class FileCourseRepository implements CourseRepository {
                     fields.get(2),
                     fields.get(3),
                     fields.get(4),
-                    Double.parseDouble(fields.get(5)),
+                    Money.of(fields.get(5)),
                     Integer.parseInt(fields.get(6)),
                     fields.get(7),
                     parseBoolean(fields.get(8)));

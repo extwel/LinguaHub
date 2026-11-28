@@ -34,7 +34,7 @@ class CourseAccessProxyTest {
                 "English A1",
                 "English",
                 "Beginner",
-                25000,
+                Money.of(25000),
                 40,
                 "English course",
                 true
@@ -45,7 +45,7 @@ class CourseAccessProxyTest {
                 "German A1",
                 "German",
                 "Beginner",
-                30000,
+                Money.of(30000),
                 45,
                 "German course",
                 true
@@ -264,7 +264,7 @@ class CourseAccessProxyTest {
                 "Another title",
                 "English",
                 "Beginner",
-                100,
+                Money.of(100),
                 10,
                 "Another description",
                 true

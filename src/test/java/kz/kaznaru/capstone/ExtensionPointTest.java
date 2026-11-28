@@ -1,6 +1,8 @@
 
 package kz.kaznaru.capstone;
 
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,7 +27,7 @@ class ExtensionPointTest {
                 "English Speaking B1",
                 "English",
                 "Intermediate",
-                35000,
+                Money.of(35000),
                 50,
                 "Курс разговорного английского языка.",
                 true
@@ -65,8 +67,8 @@ class ExtensionPointTest {
                 course.getLevel()
         );
 
-        assertEquals(
-                35000.0,
+        assertMoney(
+                "35000.0",
                 course.getPrice()
         );
 
@@ -96,7 +98,7 @@ class ExtensionPointTest {
                         "Speaking",
                         "English",
                         "Intermediate",
-                        -100,
+                        Money.of(-100),
                         50,
                         "Speaking course",
                         true
@@ -117,7 +119,7 @@ class ExtensionPointTest {
                         "Speaking",
                         "English",
                         "Intermediate",
-                        35000,
+                        Money.of(35000),
                         0,
                         "Speaking course",
                         true
@@ -178,8 +180,8 @@ class ExtensionPointTest {
                 cartService.addCourse(course)
         );
 
-        assertEquals(
-                35000.0,
+        assertMoney(
+                "35000.0",
                 cartService.purchaseCourses()
         );
 
@@ -203,12 +205,12 @@ class ExtensionPointTest {
         cartService.applyDiscount(
                 new Discount(
                         DiscountType.PERCENTAGE,
-                        10
+                        Money.of(10)
                 )
         );
 
-        assertEquals(
-                31500.0,
+        assertMoney(
+                "31500.0",
                 cartService.purchaseCourses()
         );
 

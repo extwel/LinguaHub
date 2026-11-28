@@ -1,6 +1,9 @@
 
 package kz.kaznaru.capstone;
 
+import kz.kaznaru.capstone.domain.Money;
+import static kz.kaznaru.capstone.MoneyAssertions.assertMoney;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
@@ -39,7 +42,7 @@ public abstract class CourseRepositoryContractTest {
                 title,
                 "English",
                 "A1",
-                25000,
+                Money.of(25000),
                 40,
                 "English course",
                 available
@@ -64,7 +67,7 @@ public abstract class CourseRepositoryContractTest {
         assertEquals("English A1", found.getTitle());
         assertEquals("English", found.getLanguage());
         assertEquals("A1", found.getLevel());
-        assertEquals(25000.0, found.getPrice());
+        assertMoney("25000.0", found.getPrice());
         assertEquals(40, found.getDurationHours());
         assertEquals("English course", found.getDescription());
         assertTrue(found.isAvailable());

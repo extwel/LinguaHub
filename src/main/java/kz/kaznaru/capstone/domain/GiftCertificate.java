@@ -1,22 +1,25 @@
 package kz.kaznaru.capstone.domain;
 
+import java.math.BigDecimal;
+
 public class GiftCertificate {
 
     private final String code;
-    private final double amount;
+    private final BigDecimal amount;
     private boolean used;
 
-    public GiftCertificate(String code, double amount) {
+    // REFACTOR-01: номинал сертификата в BigDecimal
+    public GiftCertificate(String code, BigDecimal amount) {
         if (code == null || code.isBlank()) {
             throw new IllegalArgumentException("Код не может быть пустым");
         }
 
-        if (!Double.isFinite(amount) || amount <= 0) {
+        if (amount == null || !Money.isPositive(amount)) {
             throw new IllegalArgumentException("Некорректный номинал");
         }
 
         this.code = code;
-        this.amount = amount;
+        this.amount = Money.normalize(amount);
         this.used = false;
     }
 
@@ -24,7 +27,7 @@ public class GiftCertificate {
         return code;
     }
 
-    public double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 

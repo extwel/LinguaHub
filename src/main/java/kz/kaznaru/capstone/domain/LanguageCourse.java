@@ -1,5 +1,7 @@
 package kz.kaznaru.capstone.domain;
 
+import java.math.BigDecimal;
+
 public class LanguageCourse extends Course {
 
     public LanguageCourse(
@@ -7,7 +9,7 @@ public class LanguageCourse extends Course {
             String title,
             String language,
             String level,
-            double price,
+            BigDecimal price,
             int durationHours,
             String description,
             boolean available
