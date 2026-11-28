@@ -197,36 +197,89 @@ RepositorySelectionTest проверяет выбор режима,
 
 ~~~mermaid
 flowchart TD
-    App["App — Entry Point"]
-    UI["UI — Console"]
-    Service["Service Layer"]
-    Domain["Domain Layer"]
-    Infra["Infrastructure Layer"]
+    App["App — Composition Root<br/>main(), выбор Repository, консольное меню"]
+    UI["ui<br/>CourseCatalogConsole"]
+    Service["service<br/>CourseService, CartService, CourseProgressService,<br/>CertificateService, CourseAccessProxy, команды корзины"]
+    Infra["infra<br/>InMemoryCourseRepository, FileCourseRepository"]
+    Domain["domain<br/>Course, Cart, Order, Discount, Enrollment, Money,<br/>интерфейсы CourseRepository, PaymentProcessor, CourseAccess"]
 
     App --> UI
     App --> Service
     App --> Infra
     App --> Domain
     UI --> Service
+    UI --> Domain
     Service --> Domain
     Infra --> Domain
 ~~~
 
 ### Class diagram
 
-Диаграммы разделены на три части
-для удобства чтения.
+Диаграммы классов разделены на семь частей,
+по одной на группу паттернов, для удобства чтения.
+На каждой диаграмме показаны поля и методы из кода;
+`(...)` обозначает восемь параметров курса:
+id, title, language, level, price, durationHours,
+description, available.
 
-#### 1. Course Catalog
-
-Factory Method и Repository.
+#### 1. Course Catalog — Factory Method и Repository
 
 Новый тип курса добавляется через отдельный
 подкласс Course и соответствующую фабрику.
+App выбирает реализацию CourseRepository
+параметром запуска (memory или file).
 
 ~~~mermaid
 classDiagram
     direction TB
+
+    class App {
+        +main(String[] args) void
+        ~createRepository(String[] args) CourseRepository
+        ~seedCoursesIfEmpty(CourseRepository repository) void
+    }
+
+    class CourseCatalogConsole {
+        -CourseService courseService
+        +displayCatalog() void
+        +displayCourseDetails(long courseId) void
+        +searchCourses(String language, String level) void
+    }
+
+    class CourseService {
+        -CourseRepository courseRepository
+        +getAllCourses() List~Course~
+        +getAvailableCourses() List~Course~
+        +getCourseById(long id) Course
+        +findCoursesByLanguageAndLevel(String language, String level) List~Course~
+    }
+
+    class CourseRepository {
+        <<interface>>
+        +findAll() List~Course~
+        +findById(long id) Optional~Course~
+        +findAvailableCourses() List~Course~
+        +save(Course course) void
+    }
+
+    class InMemoryCourseRepository {
+        -Map~Long,Course~ courses
+        +findAll() List~Course~
+        +findById(long id) Optional~Course~
+        +findAvailableCourses() List~Course~
+        +save(Course course) void
+    }
+
+    class FileCourseRepository {
+        -Path file
+        -InMemoryCourseRepository courses
+        +findAll() List~Course~
+        +findById(long id) Optional~Course~
+        +findAvailableCourses() List~Course~
+        +save(Course course) void
+        -load() void
+        -writeFile() void
+    }
 
     class Course {
         <<abstract>>
@@ -248,40 +301,29 @@ classDiagram
         +isAvailable() boolean
     }
 
-    class LanguageCourse
-    class ExamPrepCourse
-    class SpeakingCourse
+    class LanguageCourse {
+        +LanguageCourse(...)
+    }
+    class ExamPrepCourse {
+        +ExamPrepCourse(...)
+    }
+    class SpeakingCourse {
+        +SpeakingCourse(...)
+    }
 
     class CourseFactory {
         <<abstract>>
+        +createCourse(id, title, language, level, price, durationHours, description, available)* Course
+    }
+    class LanguageCourseFactory {
         +createCourse(...) Course
     }
-
-    class LanguageCourseFactory
-    class ExamPrepCourseFactory
-    class SpeakingCourseFactory
-
-    class CourseRepository {
-        <<interface>>
-        +findAll() List~Course~
-        +findById(long id) Optional~Course~
-        +findAvailableCourses() List~Course~
-        +save(Course course) void
+    class ExamPrepCourseFactory {
+        +createCourse(...) Course
     }
-
-    class InMemoryCourseRepository {
-        -Map courses
+    class SpeakingCourseFactory {
+        +createCourse(...) Course
     }
-
-    class CourseService {
-        +getAllCourses() List~Course~
-        +getAvailableCourses() List~Course~
-        +getCourseById(long id) Course
-        +findCoursesByLanguageAndLevel(String language, String level) List~Course~
-    }
-
-    class CourseCatalogConsole
-    class App
 
     Course <|-- LanguageCourse
     Course <|-- ExamPrepCourse
@@ -291,161 +333,83 @@ classDiagram
     CourseFactory <|-- ExamPrepCourseFactory
     CourseFactory <|-- SpeakingCourseFactory
 
-    CourseFactory ..> Course
     LanguageCourseFactory ..> LanguageCourse : creates
     ExamPrepCourseFactory ..> ExamPrepCourse : creates
     SpeakingCourseFactory ..> SpeakingCourse : creates
 
     CourseRepository <|.. InMemoryCourseRepository
     CourseRepository <|.. FileCourseRepository
-    FileCourseRepository --> InMemoryCourseRepository : delegates
-    App ..> FileCourseRepository
+    FileCourseRepository --> InMemoryCourseRepository : кэш в памяти
+    FileCourseRepository ..> CourseFactory : восстанавливает тип курса
     CourseRepository ..> Course
-    InMemoryCourseRepository --> Course : stores
 
     CourseService --> CourseRepository
     CourseCatalogConsole --> CourseService
 
-    App ..> CourseCatalogConsole
-    App ..> CourseService
-    App ..> InMemoryCourseRepository
-    App ..> LanguageCourseFactory
-    App ..> ExamPrepCourseFactory
-    App ..> SpeakingCourseFactory
+    App ..> CourseCatalogConsole : creates
+    App ..> CourseService : creates
+    App ..> CourseRepository : memory или file
+    App ..> CourseFactory : начальный каталог
 ~~~
 
-#### 2. Cart and Checkout
+#### 2. Cart, promo codes and discounts — Strategy
 
-Strategy, Observer, Adapter, Builder и Command.
-
-CartService использует PaymentProcessor как целевой
-интерфейс обработки платежей.
-
-PaymentAdapter преобразует сумму из тенге в тиыны
-и передаёт запрос в LegacyPaymentSystem.
-
-LegacyPaymentSystem является учебной симуляцией
-платёжной системы и не выполняет реальные
-денежные операции.
-
-Adapter также преобразует числовой код результата
-платёжной операции в boolean.
-
-При отклонении оплаты покупка не регистрируется,
-корзина сохраняется, а Observer не отправляет
-уведомления об успешной регистрации.
-
-Денежные суммы хранятся в BigDecimal.
-Класс Money задаёт общие правила: 2 знака (тиыны),
-округление HALF_UP, сравнение через compareTo.
-
-Скидка применяется только по промокоду (Strategy).
-Заказ собирается через Order.Builder (Builder).
-Действия корзины выполняются командами
-и могут быть отменены (Command).
+Скидка применяется только по промокоду.
+Каждому промокоду соответствует Discount
+с процентной или фиксированной стратегией.
+Денежные суммы хранятся в BigDecimal; класс Money
+задаёт общие правила: 2 знака (тиыны), округление
+HALF_UP, сравнение через compareTo.
 
 ~~~mermaid
 classDiagram
     direction TB
 
-    class App
-    class Course
+    class App {
+        +main(String[] args) void
+    }
 
-    class Money {
-        <<utility>>
-        +SCALE int
-        +ROUNDING RoundingMode
-        +ZERO BigDecimal
-        +of(long amount) BigDecimal
-        +of(String amount) BigDecimal
-        +normalize(BigDecimal amount) BigDecimal
+    class CartService {
+        -Cart cart
+        -Discount discount
+        -String appliedPromoCode
+        -GiftCertificate appliedCertificate
+        -Map~String,Discount~ promoCodes
+        -Map~String,GiftCertificate~ certificates
+        +addCourse(Course course) boolean
+        +removeCourse(long courseId) boolean
+        +applyPromoCode(String code) void
+        +applyDiscount(Discount discount) void
+        +removeDiscount() void
+        +getAppliedPromoCode() Optional~String~
+        +applyGiftCertificate(String code) void
+        +getTotalPrice() BigDecimal
+        +getDiscountAmount() BigDecimal
+        +getGiftCertificateAmount() BigDecimal
+        +getFinalPrice() BigDecimal
     }
 
     class Cart {
-        -List courses
+        -List~Course~ courses
         +addCourse(Course course) boolean
         +removeCourse(long courseId) boolean
         +getCourses() List~Course~
         +getTotalPrice() BigDecimal
     }
 
-    class CartService {
-        -Cart cart
-        -PaymentProcessor paymentProcessor
-        -Map promoCodes
-        -Map certificates
-        +addCourse(Course course) boolean
-        +removeCourse(long courseId) boolean
-        +applyPromoCode(String code) void
-        +applyDiscount(Discount discount) void
-        +removeDiscount() void
-        +applyGiftCertificate(String code) void
-        +getDiscountAmount() BigDecimal
-        +getGiftCertificateAmount() BigDecimal
-        +getFinalPrice() BigDecimal
-        +prepareCheckout() Order
-        +purchaseCourses() BigDecimal
-        +getPurchasedCourses() List~Course~
-        +isPurchased(long courseId) boolean
-        -buildOrder() Order
-    }
-
-    class Order {
-        <<final>>
-        +builder() Builder
-        +courses() List~Course~
-        +promoCode() Optional~String~
-        +totalPrice() BigDecimal
-        +discountAmount() BigDecimal
-        +certificateAmount() BigDecimal
-        +finalPrice() BigDecimal
-    }
-
-    class Builder {
-        +addCourses(Collection courses) Builder
-        +promoCode(String code, Discount discount) Builder
-        +discount(Discount discount) Builder
-        +giftCertificate(GiftCertificate certificate) Builder
-        +build() Order
-    }
-
-    class CartCommand {
-        <<interface>>
-        +execute() boolean
-        +undo() void
-        +description() String
-    }
-
-    class CartCommandHistory {
-        -Deque history
-        +execute(CartCommand command) boolean
-        +undo() Optional~String~
-        +clear() void
-    }
-
-    class AddCourseCommand
-    class RemoveCourseCommand
-    class ApplyPromoCodeCommand
-    class RemoveDiscountCommand
-
-    class PaymentProcessor {
-        <<interface>>
-        +pay(BigDecimal amount) boolean
-    }
-
-    class PaymentAdapter {
-        -LegacyPaymentSystem legacyPaymentSystem
-        +pay(BigDecimal amount) boolean
-    }
-
-    class LegacyPaymentSystem {
-        +processPayment(long amountInTiyn) int
+    class Course {
+        <<abstract>>
+        +getId() long
+        +getPrice() BigDecimal
+        +isAvailable() boolean
     }
 
     class Discount {
         -DiscountType type
         -BigDecimal value
         -DiscountStrategy strategy
+        +getType() DiscountType
+        +getValue() BigDecimal
         +calculateDiscount(BigDecimal totalPrice) BigDecimal
     }
 
@@ -460,19 +424,280 @@ classDiagram
         +calculateDiscount(BigDecimal totalPrice, BigDecimal value) BigDecimal
     }
 
-    class PercentageDiscount
-    class FixedDiscount
+    class PercentageDiscount {
+        +calculateDiscount(BigDecimal totalPrice, BigDecimal value) BigDecimal
+    }
+
+    class FixedDiscount {
+        +calculateDiscount(BigDecimal totalPrice, BigDecimal value) BigDecimal
+    }
 
     class GiftCertificate {
         -String code
         -BigDecimal amount
         -boolean used
+        +getCode() String
+        +getAmount() BigDecimal
+        +isUsed() boolean
         +use() void
+    }
+
+    class Money {
+        <<utility>>
+        +int SCALE$
+        +RoundingMode ROUNDING$
+        +BigDecimal ZERO$
+        +of(long amount)$ BigDecimal
+        +of(String amount)$ BigDecimal
+        +normalize(BigDecimal amount)$ BigDecimal
+        +min(BigDecimal first, BigDecimal second)$ BigDecimal
+        +subtractNotBelowZero(BigDecimal amount, BigDecimal subtrahend)$ BigDecimal
+    }
+
+    App --> CartService
+    CartService --> Cart
+    Cart o-- Course : contains
+    CartService --> Discount : промокоды
+    CartService --> GiftCertificate : сертификаты
+
+    Discount --> DiscountType
+    Discount --> DiscountStrategy
+    DiscountStrategy <|.. PercentageDiscount
+    DiscountStrategy <|.. FixedDiscount
+
+    Cart ..> Money
+    Discount ..> Money
+    PercentageDiscount ..> Money : HALF_UP
+~~~
+
+#### 3. Order — Builder
+
+Заказ создаётся только через Order.Builder:
+курсы → промокод → подарочный сертификат → build().
+build() проверяет заказ и в одном месте
+рассчитывает все суммы. CartService выступает
+в роли Director.
+
+~~~mermaid
+classDiagram
+    direction LR
+
+    class CartService {
+        -buildOrder() Order
+        +prepareCheckout() Order
+        +purchaseCourses() BigDecimal
+    }
+
+    class Order {
+        <<final>>
+        -List~Course~ courses
+        -String promoCode
+        -String giftCertificateCode
+        -BigDecimal totalPrice
+        -BigDecimal discountAmount
+        -BigDecimal certificateAmount
+        -BigDecimal finalPrice
+        -Order(Builder builder, ...)
+        +builder()$ Builder
+        +courses() List~Course~
+        +promoCode() Optional~String~
+        +giftCertificateCode() Optional~String~
+        +totalPrice() BigDecimal
+        +discountAmount() BigDecimal
+        +certificateAmount() BigDecimal
+        +finalPrice() BigDecimal
+    }
+
+    class Builder["Order.Builder"] {
+        -List~Course~ courses
+        -Discount discount
+        -String promoCode
+        -GiftCertificate giftCertificate
+        +addCourse(Course course) Builder
+        +addCourses(Collection~Course~ courses) Builder
+        +discount(Discount discount) Builder
+        +promoCode(String code, Discount discount) Builder
+        +giftCertificate(GiftCertificate certificate) Builder
+        +build() Order
+        -calculateDiscount(BigDecimal total) BigDecimal
+    }
+
+    class Course {
+        <<abstract>>
+        +getId() long
+        +getPrice() BigDecimal
+    }
+
+    class Discount {
+        +getType() DiscountType
+        +calculateDiscount(BigDecimal totalPrice) BigDecimal
+    }
+
+    class GiftCertificate {
+        +getCode() String
+        +getAmount() BigDecimal
         +isUsed() boolean
     }
 
+    CartService ..> Builder : director
+    Builder ..> Order : build()
+    Order ..> Builder : вложенный класс
+    Builder --> Course
+    Builder --> Discount
+    Builder --> GiftCertificate
+    Order o-- Course
+~~~
+
+#### 4. Undo cart actions — Command
+
+Действия корзины (меню 1, 3, 4, 5) выполняются
+как команды. CartCommandHistory хранит историю,
+пункт меню 11 отменяет последнее действие.
+Перед действием команда запоминает состояние
+скидки, промокода и сертификата (PricingState)
+и восстанавливает его при отмене.
+
+~~~mermaid
+classDiagram
+    direction TB
+
+    class App {
+        +main(String[] args) void
+    }
+
+    class CartCommandHistory {
+        -Deque~CartCommand~ history
+        +execute(CartCommand command) boolean
+        +undo() Optional~String~
+        +canUndo() boolean
+        +size() int
+        +clear() void
+    }
+
+    class CartCommand {
+        <<interface>>
+        +execute() boolean
+        +undo() void
+        +description() String
+    }
+
+    class AddCourseCommand {
+        -CartService cartService
+        -Course course
+        -PricingState stateBefore
+        +execute() boolean
+        +undo() void
+        +description() String
+    }
+
+    class RemoveCourseCommand {
+        -CartService cartService
+        -long courseId
+        -Course removedCourse
+        -PricingState stateBefore
+        +execute() boolean
+        +undo() void
+        +description() String
+    }
+
+    class ApplyPromoCodeCommand {
+        -CartService cartService
+        -String code
+        -String appliedCode
+        -PricingState stateBefore
+        +execute() boolean
+        +undo() void
+        +description() String
+    }
+
+    class RemoveDiscountCommand {
+        -CartService cartService
+        -PricingState stateBefore
+        +execute() boolean
+        +undo() void
+        +description() String
+    }
+
+    class CartService {
+        +addCourse(Course course) boolean
+        +removeCourse(long courseId) boolean
+        +applyPromoCode(String code) void
+        +removeDiscount() void
+        ~pricingState() PricingState
+        ~restorePricingState(PricingState state) void
+    }
+
+    class PricingState {
+        <<record>>
+        Discount discount
+        String promoCode
+        GiftCertificate certificate
+    }
+
+    App --> CartCommandHistory : invoker, меню 11
+    App ..> CartCommand : меню 1, 3, 4, 5
+
+    CartCommandHistory o-- CartCommand : стек истории
+    CartCommand <|.. AddCourseCommand
+    CartCommand <|.. RemoveCourseCommand
+    CartCommand <|.. ApplyPromoCodeCommand
+    CartCommand <|.. RemoveDiscountCommand
+
+    AddCourseCommand --> CartService : receiver
+    RemoveCourseCommand --> CartService : receiver
+    ApplyPromoCodeCommand --> CartService : receiver
+    RemoveDiscountCommand --> CartService : receiver
+
+    CartService ..> PricingState : creates
+~~~
+
+#### 5. Payment and notifications — Adapter и Observer
+
+CartService использует PaymentProcessor как целевой
+интерфейс. PaymentAdapter переводит сумму из тенге
+в тиыны и передаёт запрос учебной LegacyPaymentSystem,
+а её числовой код результата преобразует в boolean.
+
+После успешной покупки Enrollment уведомляет
+наблюдателей. При отклонении оплаты покупка
+не регистрируется, корзина сохраняется,
+уведомления не отправляются.
+
+~~~mermaid
+classDiagram
+    direction TB
+
+    class CartService {
+        -PaymentProcessor paymentProcessor
+        -Enrollment enrollment
+        -List~Course~ purchasedCourses
+        +purchaseCourses() BigDecimal
+        +isPurchased(long courseId) boolean
+        +getPurchasedCourses() List~Course~
+        +getEnrollmentNotifications() List~String~
+        +getEnrollmentLogs() List~String~
+    }
+
+    class PaymentProcessor {
+        <<interface>>
+        +pay(BigDecimal amount) boolean
+    }
+
+    class PaymentAdapter {
+        -LegacyPaymentSystem legacyPaymentSystem
+        +pay(BigDecimal amount) boolean
+    }
+
+    class LegacyPaymentSystem {
+        +int SUCCESS$
+        +int DECLINED$
+        +int INVALID_AMOUNT$
+        -boolean paymentAvailable
+        +processPayment(long amountInTiyn) int
+    }
+
     class Enrollment {
-        -List observers
+        -List~EnrollmentObserver~ observers
         +addObserver(EnrollmentObserver observer) void
         +removeObserver(EnrollmentObserver observer) void
         +notifyObservers(Course course) void
@@ -483,78 +708,43 @@ classDiagram
         +update(Course course) void
     }
 
-    class EnrollmentNotification
-    class EnrollmentLogger
+    class EnrollmentNotification {
+        -List~String~ notifications
+        +update(Course course) void
+        +getNotifications() List~String~
+    }
 
-    App --> CartService
-    App --> CartCommandHistory
-    App ..> Order
+    class EnrollmentLogger {
+        -List~String~ logs
+        +update(Course course) void
+        +getLogs() List~String~
+    }
 
-    CartCommandHistory o-- CartCommand
-    CartCommand <|.. AddCourseCommand
-    CartCommand <|.. RemoveCourseCommand
-    CartCommand <|.. ApplyPromoCodeCommand
-    CartCommand <|.. RemoveDiscountCommand
-    AddCourseCommand --> CartService : receiver
-    RemoveCourseCommand --> CartService : receiver
-    ApplyPromoCodeCommand --> CartService : receiver
-    RemoveDiscountCommand --> CartService : receiver
-
-    CartService ..> Builder : director
-    Builder ..> Order : creates
-    Order *-- Builder
-    CartService --> Cart
-    CartService --> PaymentProcessor : uses
-    CartService ..> PaymentAdapter : default implementation
-
+    CartService --> PaymentProcessor : target
     PaymentProcessor <|.. PaymentAdapter
-    PaymentAdapter --> LegacyPaymentSystem : adapts
+    PaymentAdapter --> LegacyPaymentSystem : adaptee, тенге в тиыны
 
-    CartService --> Discount : promo codes
-    CartService --> GiftCertificate
-    CartService --> Enrollment
-    CartService --> EnrollmentNotification
-    CartService --> EnrollmentLogger
-    CartService --> Course : purchased courses
-
-    Cart --> Course : contains
-    Cart ..> Money
-    Builder ..> Money
-
-    Discount --> DiscountType
-    Discount --> DiscountStrategy
-
-    DiscountStrategy <|.. PercentageDiscount
-    DiscountStrategy <|.. FixedDiscount
-
-    Enrollment --> EnrollmentObserver : notifies
+    CartService --> Enrollment : subject
+    Enrollment o-- EnrollmentObserver : notifies
     EnrollmentObserver <|.. EnrollmentNotification
     EnrollmentObserver <|.. EnrollmentLogger
 ~~~
 
-#### 3. Course Progress and Certificates
+#### 6. Course progress — Proxy и Iterator
 
-Iterator, Proxy и State — управление доступом
-к обучению, последовательным обходом уроков
-и жизненным циклом регистрации.
-
-CourseProgress реализует стандартный интерфейс
-Java Iterable, а LessonIterator реализует Iterator.
-
-CourseAccessProxy контролирует доступ к приобретённым
-курсам и делегирует разрешённые операции
-CourseProgressService.
-
-Enrollment управляет текущим состоянием регистрации
-и определяет возможность продолжения обучения.
+CourseAccessProxy проверяет покупку курса и только
+после этого делегирует операции CourseProgressService.
+CourseProgress реализует Iterable, а LessonIterator —
+Iterator: консоль обходит уроки без доступа
+к внутреннему списку.
 
 ~~~mermaid
 classDiagram
     direction TB
 
-    class App
-    class Course
-    class CartService
+    class App {
+        +main(String[] args) void
+    }
 
     class CourseAccess {
         <<interface>>
@@ -571,27 +761,28 @@ classDiagram
     }
 
     class CourseProgressService {
-        -Map progressMap
-        -Map enrollments
+        -Map~Long,CourseProgress~ progressMap
+        -Map~Long,Enrollment~ enrollments
         +openCourse(Course course) CourseProgress
         +getProgress(long courseId) CourseProgress
         +getEnrollmentStatus(long courseId) String
         +completeLesson(long courseId, long lessonId) boolean
     }
 
+    class CartService {
+        +isPurchased(long courseId) boolean
+        +getPurchasedCourses() List~Course~
+    }
+
     class CourseProgress {
         -long courseId
-        -List lessons
-        -List completedLessonIds
-        +getCourseId() long
-        +getLessons() List~Lesson~
+        -List~Lesson~ lessons
+        -List~Long~ completedLessonIds
         +iterator() Iterator~Lesson~
+        +getLessons() List~Lesson~
         +completeLesson(long lessonId) boolean
-        +getCompletedLessonIds() List~Long~
         +getCompletedLessons() List~Lesson~
         +getRemainingLessons() List~Lesson~
-        +getCompletedCount() int
-        +getRemainingCount() int
         +getCompletionPercentage() double
     }
 
@@ -600,13 +791,6 @@ classDiagram
         -String title
         +getId() long
         +getTitle() String
-    }
-
-    class LessonIterator {
-        -List lessons
-        -int position
-        +hasNext() boolean
-        +next() Lesson
     }
 
     class Iterable~Lesson~ {
@@ -620,8 +804,49 @@ classDiagram
         +next() Lesson
     }
 
+    class LessonIterator {
+        -List~Lesson~ lessons
+        -int position
+        +hasNext() boolean
+        +next() Lesson
+    }
+
+    App --> CourseAccess : client
+    CourseAccess <|.. CourseAccessProxy : proxy
+    CourseAccess <|.. CourseProgressService : real subject
+    CourseAccessProxy --> CartService : проверка покупки
+    CourseAccessProxy --> CourseAccess : делегирует
+
+    CourseProgressService --> CourseProgress
+    CourseProgress o-- Lesson
+    Iterable~Lesson~ <|.. CourseProgress
+    Iterator~Lesson~ <|.. LessonIterator
+    CourseProgress ..> LessonIterator : creates
+~~~
+
+#### 7. Enrollment state and certificates — State
+
+Enrollment делегирует поведение текущему состоянию.
+Методы EnrollmentState по умолчанию запрещают
+переход (IllegalStateException), каждое состояние
+переопределяет только разрешённые операции.
+CertificateService выдаёт сертификат, если курс
+куплен и все уроки завершены.
+
+~~~mermaid
+classDiagram
+    direction TB
+
+    class CourseProgressService {
+        -Map~Long,Enrollment~ enrollments
+        +openCourse(Course course) CourseProgress
+        +completeLesson(long courseId, long lessonId) boolean
+        +getEnrollmentStatus(long courseId) String
+    }
+
     class Enrollment {
         -EnrollmentState state
+        ~setState(EnrollmentState state) void
         +getState() EnrollmentState
         +getStatus() String
         +canContinueLearning() boolean
@@ -639,14 +864,30 @@ classDiagram
         +cancel(Enrollment enrollment) void
     }
 
-    class PendingState
-    class ActiveState
-    class CompletedState
-    class CancelledState
+    class PendingState {
+        +getName() String
+        +activate(Enrollment enrollment) void
+        +cancel(Enrollment enrollment) void
+    }
+
+    class ActiveState {
+        +getName() String
+        +canContinueLearning() boolean
+        +complete(Enrollment enrollment) void
+    }
+
+    class CompletedState {
+        +getName() String
+    }
+
+    class CancelledState {
+        +getName() String
+    }
 
     class CertificateService {
         -CartService cartService
         -CourseProgressService progressService
+        -Map~Long,CompletionCertificate~ certificates
         +issueCertificate(long courseId, String studentName) CompletionCertificate
         +hasCertificate(long courseId) boolean
         +getCertificate(long courseId) CompletionCertificate
@@ -661,37 +902,20 @@ classDiagram
         +getIssueDate() LocalDate
     }
 
-    App --> CourseAccess : uses
-    App ..> CourseAccessProxy : creates
-    App ..> CourseProgressService : creates
-    App --> CertificateService
+    class CartService {
+        +getPurchasedCourses() List~Course~
+    }
 
-    CourseAccess <|.. CourseAccessProxy
-    CourseAccess <|.. CourseProgressService
-
-    CourseAccessProxy --> CartService : checks purchase
-    CourseAccessProxy --> CourseAccess : delegates
-
-    CourseProgressService --> CourseProgress
-    CourseProgressService --> Enrollment
-    CourseProgressService ..> Course
-
-    CourseProgress --> Lesson
-    CourseProgress ..> LessonIterator : creates
-
-    Iterable~Lesson~ <|.. CourseProgress
-    Iterator~Lesson~ <|.. LessonIterator
-
-    Enrollment --> EnrollmentState
-
+    CourseProgressService --> Enrollment : по курсу
+    Enrollment --> EnrollmentState : context
     EnrollmentState <|.. PendingState
     EnrollmentState <|.. ActiveState
     EnrollmentState <|.. CompletedState
     EnrollmentState <|.. CancelledState
 
-    CertificateService --> CartService
-    CertificateService --> CourseProgressService
-    CertificateService --> CompletionCertificate
+    CertificateService --> CartService : курс куплен?
+    CertificateService --> CourseProgressService : уроки завершены?
+    CertificateService --> CompletionCertificate : creates
 ~~~
 
 ### State diagram
@@ -891,30 +1115,54 @@ SpeakingCourse наследуется от Course.
 classDiagram
     direction TB
 
-    class Course {
-        <<abstract>>
-    }
-
     class CourseFactory {
         <<abstract>>
+        +createCourse(id, title, language, level, price, durationHours, description, available)* Course
+    }
+
+    class LanguageCourseFactory {
         +createCourse(...) Course
     }
 
-    class LanguageCourse
-    class ExamPrepCourse
-    class SpeakingCourse
+    class ExamPrepCourseFactory {
+        +createCourse(...) Course
+    }
 
-    class LanguageCourseFactory
-    class ExamPrepCourseFactory
-    class SpeakingCourseFactory
+    class SpeakingCourseFactory {
+        <<new in M3-05>>
+        +createCourse(...) Course
+    }
 
-    Course <|-- LanguageCourse
-    Course <|-- ExamPrepCourse
-    Course <|-- SpeakingCourse
+    class Course {
+        <<abstract>>
+        -long id
+        -String title
+        -BigDecimal price
+        +getId() long
+        +getTitle() String
+        +getPrice() BigDecimal
+    }
+
+    class LanguageCourse {
+        +LanguageCourse(...)
+    }
+
+    class ExamPrepCourse {
+        +ExamPrepCourse(...)
+    }
+
+    class SpeakingCourse {
+        <<new in M3-05>>
+        +SpeakingCourse(...)
+    }
 
     CourseFactory <|-- LanguageCourseFactory
     CourseFactory <|-- ExamPrepCourseFactory
     CourseFactory <|-- SpeakingCourseFactory
+
+    Course <|-- LanguageCourse
+    Course <|-- ExamPrepCourse
+    Course <|-- SpeakingCourse
 
     LanguageCourseFactory ..> LanguageCourse : creates
     ExamPrepCourseFactory ..> ExamPrepCourse : creates
@@ -1042,166 +1290,157 @@ CertificateService отдельно проверяет покупку
 использует CartService и CourseProgressService
 напрямую, а не через CourseAccessProxy.
 
-### Sequence Diagram
+### Sequence diagrams
+
+Сценарий разделён на две диаграммы:
+покупка и обучение с получением сертификата.
+
+#### Purchase
 
 ~~~mermaid
 sequenceDiagram
     actor User
     participant App
+    participant History as CartCommandHistory
     participant CartService
     participant Cart
+    participant Builder as Order.Builder
     participant Adapter as PaymentAdapter
     participant Legacy as LegacyPaymentSystem
-    participant ObserverEnrollment as Enrollment (Observer)
-    participant Notification as EnrollmentNotification
-    participant Logger as EnrollmentLogger
-    participant Proxy as CourseAccessProxy
-    participant ProgressService as CourseProgressService
-    participant Progress as CourseProgress
-    participant LearningEnrollment as Enrollment (State)
-    participant Iterator as LessonIterator
-    participant CertificateService
+    participant Enrollment as Enrollment (Observer)
+    participant Observers as EnrollmentNotification / EnrollmentLogger
 
-    User->>App: Выбрать курс и добавить в корзину
-    App->>CartService: addCourse(course)
+    User->>App: Меню 1 — добавить курс
+    App->>History: execute(AddCourseCommand)
+    History->>CartService: addCourse(course)
     CartService->>Cart: addCourse(course)
     Cart-->>CartService: true
-    CartService-->>App: Курс добавлен
 
-    opt Применение скидки
-        User->>App: Выбрать скидку
-        App->>CartService: applyDiscount(discount)
+    opt Меню 4 — промокод (Strategy)
+        User->>App: WELCOME10
+        App->>History: execute(ApplyPromoCodeCommand)
+        History->>CartService: applyPromoCode("WELCOME10")
     end
 
-    opt Применение подарочного сертификата
-        User->>App: Ввести код сертификата
-        App->>CartService: applyGiftCertificate(code)
+    opt Меню 6 — подарочный сертификат
+        User->>App: GIFT5000
+        App->>CartService: applyGiftCertificate("GIFT5000")
+        Note right of CartService: FIX-01: сертификат только применяется, не списывается
     end
 
-    User->>App: Оформить покупку
+    opt Меню 11 — отменить последнее действие (Command)
+        User->>App: 11
+        App->>History: undo()
+        History-->>App: описание отменённого действия
+    end
+
+    User->>App: Меню 7 — оформить покупку
     App->>CartService: prepareCheckout()
-    CartService->>Order: Order.builder()...build()
-    Order-->>CartService: Order (суммы рассчитаны)
+    CartService->>Builder: addCourses().promoCode().giftCertificate().build()
+    Builder-->>CartService: Order (суммы рассчитаны)
     CartService-->>App: Order
-    App-->>User: Показать итоговую стоимость
+    App-->>User: Итого к оплате
 
-    User->>App: Подтвердить оплату
+    User->>App: 1 — подтвердить
     App->>CartService: purchaseCourses()
+    CartService->>Builder: build()
+    Builder-->>CartService: Order
 
-    opt Итоговая стоимость больше нуля
+    opt Итог больше нуля (Adapter)
         CartService->>Adapter: pay(finalPrice)
-        Adapter->>Adapter: Преобразовать KZT в тиыны
         Adapter->>Legacy: processPayment(amountInTiyn)
-        Legacy-->>Adapter: SUCCESS
-        Adapter-->>CartService: true
+        Legacy-->>Adapter: SUCCESS или DECLINED
+        Adapter-->>CartService: true или false
     end
 
-    Note over CartService,Legacy: При отказе оплаты покупка не регистрируется
-
-    CartService->>CartService: Сохранить приобретённые курсы
-
-    loop Для каждого приобретённого курса
-        CartService->>Cart: removeCourse(courseId)
-    end
-
-    CartService->>CartService: Сбросить скидку и применённый сертификат
-
-    loop Для каждого приобретённого курса
-        CartService->>ObserverEnrollment: notifyObservers(course)
-        ObserverEnrollment->>Notification: update(course)
-        ObserverEnrollment->>Logger: update(course)
-    end
-
-    CartService-->>App: Итоговая стоимость
-    App-->>User: Покупка успешна
-
-    User->>App: Открыть приобретённый курс
-    App->>Proxy: openCourse(course)
-    Proxy->>CartService: isPurchased(courseId)
-    CartService-->>Proxy: true
-    Proxy->>CartService: getPurchasedCourses()
-    CartService-->>Proxy: Приобретённые курсы
-    Proxy->>ProgressService: openCourse(purchasedCourse)
-
-    opt Первое открытие курса
-        ProgressService->>ProgressService: Создать CourseProgress и Enrollment
-        ProgressService->>LearningEnrollment: activate()
-        LearningEnrollment->>LearningEnrollment: PENDING → ACTIVE
-    end
-
-    ProgressService-->>Proxy: CourseProgress
-    Proxy-->>App: CourseProgress
-
-    loop Пока пользователь находится в меню обучения
-
-        App->>Progress: iterator()
-        Progress->>Iterator: new LessonIterator(lessons)
-
-        loop Пока Iterator.hasNext()
-            App->>Iterator: hasNext()
-            Iterator-->>App: true
-            App->>Iterator: next()
-            Iterator-->>App: Lesson
-            App-->>User: Показать урок и его статус
+    alt Оплата отклонена
+        CartService-->>App: IllegalArgumentException
+        App-->>User: Ошибка, корзина и сертификат сохранены
+    else Оплата прошла
+        CartService->>CartService: списать сертификат, сохранить покупки, очистить корзину
+        loop Для каждого купленного курса
+            CartService->>Enrollment: notifyObservers(course)
+            Enrollment->>Observers: update(course)
         end
-
-        alt Пользователь выбирает завершение урока
-
-            User->>App: Ввести ID урока
-            App->>Proxy: completeLesson(courseId, lessonId)
-            Proxy->>CartService: isPurchased(courseId)
-            CartService-->>Proxy: true
-            Proxy->>ProgressService: completeLesson(courseId, lessonId)
-
-            ProgressService->>LearningEnrollment: canContinueLearning()
-
-            alt Состояние ACTIVE
-                LearningEnrollment-->>ProgressService: true
-
-                ProgressService->>Progress: completeLesson(lessonId)
-                Progress-->>ProgressService: Результат завершения
-
-                opt Завершён последний урок
-                    ProgressService->>LearningEnrollment: complete()
-                    LearningEnrollment->>LearningEnrollment: ACTIVE → COMPLETED
-                end
-
-                ProgressService-->>Proxy: Результат
-                Proxy-->>App: Результат
-                App-->>User: Результат завершения урока
-
-            else Обучение недоступно
-                LearningEnrollment-->>ProgressService: false
-                ProgressService-->>Proxy: IllegalStateException
-                Proxy-->>App: IllegalStateException
-                Note over App: Обработка исключения требует исправления
-            end
-
-        else Возвращение в главное меню
-            User->>App: Выбрать выход из меню курса
-        end
+        CartService-->>App: оплаченная сумма
+        App->>History: clear()
+        App-->>User: Покупка успешно подтверждена
     end
-
-    User->>App: Запросить сертификат
-    App->>CertificateService: issueCertificate(courseId, studentName)
-
-    CertificateService->>CartService: getPurchasedCourses()
-    CartService-->>CertificateService: Приобретённые курсы
-
-    CertificateService->>ProgressService: openCourse(course)
-    ProgressService-->>CertificateService: CourseProgress
-
-    CertificateService->>Progress: getRemainingLessons()
-    Progress-->>CertificateService: Пустой список
-
-    CertificateService->>CertificateService: Получить или создать CompletionCertificate
-    CertificateService-->>App: CompletionCertificate
-    App-->>User: Выдать сертификат
 ~~~
 
-Диаграмма демонстрирует основной успешный
-сценарий с дополнительными ветками проверки
-состояния регистрации.
+#### Learning and certificate
+
+~~~mermaid
+sequenceDiagram
+    actor User
+    participant App
+    participant Proxy as CourseAccessProxy
+    participant CartService
+    participant Service as CourseProgressService
+    participant Enrollment as Enrollment (State)
+    participant Progress as CourseProgress
+    participant Iterator as LessonIterator
+    participant Certificates as CertificateService
+
+    User->>App: Меню 9 — открыть курс
+    App->>Proxy: openCourse(course)
+    Proxy->>CartService: isPurchased(courseId)
+
+    alt Курс не куплен
+        Proxy-->>App: IllegalArgumentException
+        App-->>User: Доступ запрещён
+    else Курс куплен
+        Proxy->>Service: openCourse(purchasedCourse)
+        opt Первое открытие
+            Service->>Enrollment: activate()
+            Note right of Enrollment: PENDING → ACTIVE
+        end
+        Service-->>Proxy: CourseProgress
+        Proxy-->>App: CourseProgress
+    end
+
+    loop Меню обучения
+        App->>Progress: for (Lesson lesson : progress)
+        Progress->>Iterator: new LessonIterator(lessons)
+        loop hasNext()
+            App->>Iterator: next()
+            Iterator-->>App: Lesson
+        end
+
+        User->>App: 1 — завершить урок
+        App->>Proxy: completeLesson(courseId, lessonId)
+        Proxy->>CartService: isPurchased(courseId)
+        Proxy->>Service: completeLesson(courseId, lessonId)
+        Service->>Enrollment: canContinueLearning()
+
+        alt ACTIVE
+            Service->>Progress: completeLesson(lessonId)
+            opt Завершён последний урок
+                Service->>Enrollment: complete()
+                Note right of Enrollment: ACTIVE → COMPLETED
+            end
+            Service-->>App: true
+            App-->>User: Урок успешно завершён
+        else COMPLETED
+            Service-->>App: IllegalStateException
+            App-->>User: Ошибка: обучение недоступно (FIX-06)
+        end
+    end
+
+    User->>App: Меню 10 — получить сертификат
+    App->>Certificates: issueCertificate(courseId, studentName)
+    Certificates->>CartService: getPurchasedCourses()
+    Certificates->>Service: openCourse(course)
+    Service-->>Certificates: CourseProgress
+    Certificates->>Progress: getRemainingLessons()
+    Progress-->>Certificates: пустой список
+    Certificates-->>App: CompletionCertificate
+    App-->>User: Вы получили сертификат о завершении курса
+~~~
+
+Диаграммы показывают основной успешный сценарий
+и ветки ошибок: отклонённая оплата, некупленный курс,
+завершение урока после COMPLETED.
 
 Объект Enrollment, используемый CartService
 для уведомления Observer, является отдельным

@@ -63,15 +63,25 @@ classDiagram
         +save(Course course) void
     }
 
-    class InMemoryCourseRepository
+    class InMemoryCourseRepository {
+        -Map~Long,Course~ courses
+        +save(Course course) void
+    }
     class FileCourseRepository {
         -Path file
         -InMemoryCourseRepository courses
+        +save(Course course) void
+        -load() void
+        -writeFile() void
     }
 
-    class CourseService
+    class CourseService {
+        -CourseRepository courseRepository
+        +getAllCourses() List~Course~
+    }
     class CourseFactory {
         <<abstract>>
+        +createCourse(...)* Course
     }
 
     CourseService --> CourseRepository
