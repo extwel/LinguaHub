@@ -1615,29 +1615,29 @@ JaCoCo используется для анализа
 
 Минимальный порог покрытия строк — 60%.
 
-Фактическое покрытие релиза v1.0
+Фактическое покрытие релиза v1.0.1
 (`mvn clean verify`, отчёт `target/site/jacoco/index.html`):
 
 | Counter      | Covered / Total | Coverage |
 | ------------ | --------------: | -------: |
-| Lines        |     1173 / 1232 |   95.21% |
-| Instructions |     4373 / 4587 |   95.33% |
-| Branches     |       406 / 462 |   87.88% |
-| Methods      |       250 / 254 |   98.43% |
-| Classes      |         49 / 49 |  100.00% |
+| Lines        |     1170 / 1226 |   95.43% |
+| Instructions |     4335 / 4531 |   95.67% |
+| Branches     |       407 / 462 |   88.10% |
+| Methods      |       245 / 248 |   98.79% |
+| Classes      |         47 / 47 |  100.00% |
 
 ### Test results
 
-Результаты релиза v1.0:
+Результаты релиза v1.0.1:
 
 | Metric                           | Result |
 | -------------------------------- | -----: |
-| Tests                            |    296 |
+| Tests                            |    298 |
 | Failures                         |      0 |
 | Errors                           |      0 |
 | Skipped                          |      0 |
 | Architecture tests               |    3/3 |
-| AppTest                          |    6/6 |
+| AppTest                          |    10/10 |
 | CourseRepositoryTest             |    9/9 |
 | FileCourseRepositoryContractTest |    9/9 |
 | FileCourseRepositoryTest         |  23/23 |
@@ -1656,12 +1656,12 @@ JaCoCo используется для анализа
 | PromoCodeTest                    |  13/13 |
 | MoneyTest                        |    9/9 |
 | GiftCertificateTest              |  23/23 |
-| Analyzed classes                 |     49 |
+| Analyzed classes                 |     47 |
 
 - Java release: 17.
 - JaCoCo coverage checks: passed.
 - Maven clean verify: BUILD SUCCESS.
-- Время сборки: 11.395 секунды.
+- Время сборки: 16.015 секунды.
 - CI (GitHub Actions) на main: success, включая Deliverables check.
 
 Результаты этапа M3 зафиксированы
@@ -1692,6 +1692,7 @@ JaCoCo используется для анализа
 - [v0.4 — M4: Architecture](https://github.com/extwel/LinguaHub/releases/tag/v0.4)
 - [v0.5 — M5: Teacher Review Corrections](https://github.com/extwel/LinguaHub/releases/tag/v0.5)
 - [v1.0 — Final release](https://github.com/extwel/LinguaHub/releases/tag/v1.0)
+- [v1.0.1 — Bug fixes](https://github.com/extwel/LinguaHub/releases/tag/v1.0.1)
 
 Версия v0.2 фиксирует состояние проекта
 до рефакторинга Pattern Audit.
@@ -1710,6 +1711,11 @@ JaCoCo используется для анализа
 Версия v1.0 — финальный релиз к защите: исправлена
 обработка ошибок консоли (FIX-06), README дополнен
 инструкцией запуска на чистом компьютере.
+
+Версия v1.0.1 — исправительный релиз: устойчивость
+консоли к концу ввода, пробелам и ошибкам файла
+(FIX-07), удалён неиспользуемый код шаблона,
+исправлены UML-диаграммы.
 
 
 ## M3 — Advanced Patterns
