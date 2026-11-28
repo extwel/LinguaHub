@@ -881,6 +881,7 @@ Repository учитывается отдельно
 - [ADR-0003: Layered Architecture](docs/adr/0003-template.md)
 - [ADR-0004: Pattern Audit](docs/adr/0004-pattern-audit.md)
 - [ADR-0005: Advanced Patterns and Extensibility](docs/adr/0005-advanced-patterns.md)
+- [ADR-0006: Second Repository — File Storage (CSV)](docs/adr/0006-file-course-repository.md)
 
 ## M2-02 / Main Scenario — Purchase and Learning Lifecycle
 
@@ -1198,6 +1199,19 @@ App взаимодействует напрямую с CartService.
 EndToEndTest проверяет полный сценарий
 от поиска курса до получения сертификата.
 
+### Repository tests
+
+| Test class                       | Purpose                                                      | Tests |
+| -------------------------------- | ------------------------------------------------------------ | ----: |
+| CourseRepositoryContractTest     | Абстрактный общий контракт CourseRepository                  |     — |
+| CourseRepositoryTest             | Контракт для InMemoryCourseRepository                        |     9 |
+| FileCourseRepositoryContractTest | Контракт для FileCourseRepository                            |     9 |
+| FileCourseRepositoryTest         | CSV-формат, сохранение после перезапуска, повреждённые данные |    20 |
+| RepositorySelectionTest          | Выбор режима, начальное заполнение, сценарий в обоих режимах |    13 |
+
+Тесты файлового хранилища используют `@TempDir`
+и не зависят от базы данных и сети.
+
 ### Architecture tests
 
 ArchitectureTest проверяет соблюдение
@@ -1209,6 +1223,10 @@ ArchitectureTest проверяет соблюдение
 - Service не зависит от infra и ui.
 - UI не зависит от infra.
 
+Правила ArchitectureTest не изменялись с релиза v0.3.
+FileCourseRepository находится в infra и зависит только от domain;
+выбор реализации выполняется в App (Composition Root).
+
 ### Coverage
 
 JaCoCo используется для анализа
@@ -1216,17 +1234,32 @@ JaCoCo используется для анализа
 
 Минимальный порог покрытия строк — 60%.
 
+Фактическое покрытие на момент завершения M4-04
+(`mvn clean verify`, отчёт `target/site/jacoco/index.html`):
+
+| Counter      | Covered / Total | Coverage |
+| ------------ | --------------: | -------: |
+| Lines        |      934 / 1014 |   92.11% |
+| Instructions |     3542 / 3797 |   93.28% |
+| Branches     |       323 / 379 |   85.22% |
+| Methods      |       190 / 194 |   97.94% |
+| Classes      |         41 / 41 |  100.00% |
+
 ### Test results
 
-Результаты на момент завершения M3-05:
+Результаты на момент завершения M4-04:
 
 | Metric                    | Result |
 | ------------------------- | -----: |
-| Tests                     |    186 |
+| Tests                     |    238 |
 | Failures                  |      0 |
 | Errors                    |      0 |
 | Skipped                   |      0 |
 | Architecture tests        |    3/3 |
+| CourseRepositoryTest      |    9/9 |
+| FileCourseRepositoryContractTest | 9/9 |
+| FileCourseRepositoryTest  |  20/20 |
+| RepositorySelectionTest   |  13/13 |
 | CourseFactoryTest         |    6/6 |
 | DiscountStrategyTest      |    6/6 |
 | EnrollmentObserverTest    |    7/7 |
@@ -1236,15 +1269,16 @@ JaCoCo используется для анализа
 | CourseAccessProxyTest     |  17/17 |
 | ProxyStateCombinationTest |    5/5 |
 | ExtensionPointTest        |  10/10 |
-| Analyzed classes          |     40 |
+| Analyzed classes          |     41 |
 
 - Java release: 17.
 - JaCoCo coverage checks: passed.
 - Maven clean verify: BUILD SUCCESS.
-- Время сборки: 15.495 секунды.
+- Время сборки: 10.645 секунды.
+- CI (GitHub Actions) на main: success, включая Deliverables check.
 
-Финальные результаты этапа M3 будут
-зафиксированы после итоговой проверки качества.
+Результаты этапа M3 зафиксированы
+в [M3 Quality Report](docs/M3-QUALITY-REPORT.md).
 
 ## Known limitations
 
@@ -1264,13 +1298,15 @@ JaCoCo используется для анализа
 
 ## Releases
 
+- [v0.1 — M1](https://github.com/extwel/LinguaHub/releases/tag/v0.1)
 - [v0.2 — M2](https://github.com/extwel/LinguaHub/releases/tag/v0.2)
+- [v0.3 — M3: Advanced Patterns](https://github.com/extwel/LinguaHub/releases/tag/v0.3)
 
 Версия v0.2 фиксирует состояние проекта
 до рефакторинга Pattern Audit.
 
-Релиз v0.3 будет опубликован после завершения
-документации и финальных проверок этапа M3.
+Релиз v0.4 (M4: Architecture) публикуется
+в задаче M4-05.
 
 ## M3 — Advanced Patterns
 
@@ -1294,6 +1330,28 @@ JaCoCo используется для анализа
 - Обновлённые архитектурные диаграммы.
 - Успешная локальная сборка Maven.
 - Сохранение существующей функциональности.
+
+## M4 — Architecture
+
+В рамках этапа M4 добавлено второе хранилище курсов:
+
+| Task   | Description                                | Pull Request                                          |
+| ------ | ------------------------------------------ | ----------------------------------------------------- |
+| FIX-02 | Получение Git-тегов в CI                   | [PR #84](https://github.com/extwel/LinguaHub/pull/84) |
+| M4-01  | Общий контрактный тест CourseRepository    | [PR #85](https://github.com/extwel/LinguaHub/pull/85) |
+| M4-02  | FileCourseRepository (CSV)                 | [PR #86](https://github.com/extwel/LinguaHub/pull/86) |
+| M4-03  | Выбор Repository параметром запуска        | [PR #87](https://github.com/extwel/LinguaHub/pull/87) |
+| M4-04  | ADR-0006 и проверка качества               | [Issue #82](https://github.com/extwel/LinguaHub/issues/82) |
+
+Результат:
+
+- Второй Repository в infra реализует тот же интерфейс CourseRepository.
+- Пакет service не изменялся с релиза v0.3.
+- Режим memory / file выбирается параметром запуска (см. Quick start).
+- Оба Repository проходят общий CourseRepositoryContractTest.
+- В режиме file каталог курсов сохраняется после перезапуска.
+- Правила ArchitectureTest не изменены.
+- Решение описано в [ADR-0006](docs/adr/0006-file-course-repository.md).
 
 ## Team workflow
 
