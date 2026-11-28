@@ -1301,12 +1301,18 @@ JaCoCo используется для анализа
 - [v0.1 — M1](https://github.com/extwel/LinguaHub/releases/tag/v0.1)
 - [v0.2 — M2](https://github.com/extwel/LinguaHub/releases/tag/v0.2)
 - [v0.3 — M3: Advanced Patterns](https://github.com/extwel/LinguaHub/releases/tag/v0.3)
+- [v0.4 — M4: Architecture](https://github.com/extwel/LinguaHub/releases/tag/v0.4)
 
 Версия v0.2 фиксирует состояние проекта
 до рефакторинга Pattern Audit.
 
-Релиз v0.4 (M4: Architecture) публикуется
-в задаче M4-05.
+Версия v0.3 включает расширенные паттерны,
+комбинацию Proxy + State и Extension Point.
+
+Версия v0.4 включает вторую реализацию Repository,
+файловое хранилище CSV, выбор режима запуска,
+общий контрактный тест и ADR-0006.
+
 
 ## M3 — Advanced Patterns
 
@@ -1341,7 +1347,7 @@ JaCoCo используется для анализа
 | M4-01  | Общий контрактный тест CourseRepository    | [PR #85](https://github.com/extwel/LinguaHub/pull/85) |
 | M4-02  | FileCourseRepository (CSV)                 | [PR #86](https://github.com/extwel/LinguaHub/pull/86) |
 | M4-03  | Выбор Repository параметром запуска        | [PR #87](https://github.com/extwel/LinguaHub/pull/87) |
-| M4-04  | ADR-0006 и проверка качества               | [Issue #82](https://github.com/extwel/LinguaHub/issues/82) |
+| M4-04  | ADR-0006 и проверка качества               | [PR #88](https://github.com/extwel/LinguaHub/pull/88) |
 
 Результат:
 
