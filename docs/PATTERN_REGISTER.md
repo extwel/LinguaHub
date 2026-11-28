@@ -670,7 +670,7 @@ PurchaseTest, AppTest и EndToEndTest.
 - [README](../README.md)
 - [ADR-0001: Technology Stack](adr/0001-technology-stack.md)
 - [ADR-0002: Pattern Selection](adr/0002-pattern-selection.md)
-- [ADR-0003: Layered Architecture](adr/0003-template.md)
+- [ADR-0003: Layered Architecture](adr/0003-layered-architecture.md)
 - [ADR-0004: Pattern Audit](adr/0004-pattern-audit.md)
 - [ADR-0005: Advanced Patterns](adr/0005-advanced-patterns.md)
 - [ADR-0006: Second Repository — File Storage](adr/0006-file-course-repository.md)

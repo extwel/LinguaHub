@@ -89,4 +89,4 @@ Abstract Factory, Builder и Mediator не используются
 ## Related documentation
 
 - [Pattern Register](../PATTERN_REGISTER.md)
-- [ADR-0003: Layered Architecture](0003-template.md)
+- [ADR-0003: Layered Architecture](0003-layered-architecture.md)

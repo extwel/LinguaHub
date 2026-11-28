@@ -831,7 +831,7 @@ Maven clean verify: BUILD SUCCESS.
 - [Pattern Register](../PATTERN_REGISTER.md)
 - [ADR-0001: Technology Stack](0001-technology-stack.md)
 - [ADR-0002: Pattern Selection](0002-pattern-selection.md)
-- [ADR-0003: Layered Architecture](0003-template.md)
+- [ADR-0003: Layered Architecture](0003-layered-architecture.md)
 - [ADR-0004: Pattern Audit](0004-pattern-audit.md)
 - [Pattern Audit](../audit.md)
 

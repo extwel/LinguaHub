@@ -445,7 +445,7 @@ scripts/check-deliverables.sh.
 - [Pattern Register](../PATTERN_REGISTER.md)
 - [M2 Quality Report](../M2-12-QUALITY-REPORT.md)
 - [ADR-0002: Pattern Selection](0002-pattern-selection.md)
-- [ADR-0003: Layered Architecture](0003-template.md)
+- [ADR-0003: Layered Architecture](0003-layered-architecture.md)
 - [ADR-0004: Pattern Audit](0004-pattern-audit.md)
 
 ## Repository evidence
