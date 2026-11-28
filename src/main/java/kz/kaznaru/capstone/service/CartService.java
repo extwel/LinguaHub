@@ -177,29 +177,50 @@ public class CartService {
         return discount;
     }
 
+    // M5-01: заказ собирается через Builder по шагам:
+    // курсы -> скидка (промокод) -> подарочный сертификат.
+    // Все суммы рассчитываются в одном месте — Order.Builder.build().
+    private Order buildOrder() {
+
+        Order.Builder builder = Order.builder()
+                .addCourses(cart.getCourses());
+
+        if (discount != null && appliedPromoCode != null) {
+            builder.promoCode(appliedPromoCode, discount);
+        } else if (discount != null) {
+            builder.discount(discount);
+        }
+
+        return builder
+                .giftCertificate(appliedCertificate)
+                .build();
+    }
+
+    // Для пустой корзины заказа нет, суммы равны нулю
+    private Optional<Order> currentOrder() {
+
+        if (cart.getCourses().isEmpty()) {
+            return Optional.empty();
+        }
+
+        return Optional.of(buildOrder());
+    }
+
     // REFACTOR-01: денежные суммы в BigDecimal
     public BigDecimal getDiscountAmount() {
 
-        if (discount == null) {
-            return Money.ZERO;
-        }
-
-        if (discount.getType() == DiscountType.FIXED) {
-            return Money.min(
-                    discount.getValue(),
-                    cart.getTotalPrice()
-            );
-        }
-
-        return discount.calculateDiscount(cart.getTotalPrice());
+        return currentOrder()
+                .map(Order::discountAmount)
+                .orElse(Money.ZERO);
     }
 
     public BigDecimal getDiscountedTotalPrice() {
 
-        return Money.subtractNotBelowZero(
-                cart.getTotalPrice(),
-                getDiscountAmount()
-        );
+        return currentOrder()
+                .map(order -> Money.subtractNotBelowZero(
+                        order.totalPrice(),
+                        order.discountAmount()))
+                .orElse(Money.ZERO);
     }
 
     public void applyGiftCertificate(String code) {
@@ -247,22 +268,16 @@ public class CartService {
 
     public BigDecimal getGiftCertificateAmount() {
 
-        if (appliedCertificate == null) {
-            return Money.ZERO;
-        }
-
-        return Money.min(
-                appliedCertificate.getAmount(),
-                getDiscountedTotalPrice()
-        );
+        return currentOrder()
+                .map(Order::certificateAmount)
+                .orElse(Money.ZERO);
     }
 
     public BigDecimal getFinalPrice() {
 
-        return Money.subtractNotBelowZero(
-                getDiscountedTotalPrice(),
-                getGiftCertificateAmount()
-        );
+        return currentOrder()
+                .map(Order::finalPrice)
+                .orElse(Money.ZERO);
     }
 
     public boolean isPurchased(long courseId) {
@@ -276,7 +291,8 @@ public class CartService {
     }
 
     // AUDIT-02: подготовка заказа без лишнего Facade
-    public CheckoutSummary prepareCheckout() {
+    // M5-01: заказ создаётся через Builder
+    public Order prepareCheckout() {
 
         if (getCourses().isEmpty()) {
             throw new IllegalArgumentException(
@@ -284,12 +300,7 @@ public class CartService {
             );
         }
 
-        return new CheckoutSummary(
-                getTotalPrice(),
-                getDiscountAmount(),
-                getGiftCertificateAmount(),
-                getFinalPrice()
-        );
+        return buildOrder();
     }
 
     public BigDecimal purchaseCourses() {
@@ -318,7 +329,10 @@ public class CartService {
             }
         }
 
-        BigDecimal finalPrice = getFinalPrice();
+        // M5-01: суммы берутся из одного собранного заказа
+        Order order = buildOrder();
+
+        BigDecimal finalPrice = order.finalPrice();
 
         if (Money.isNegative(finalPrice)) {
             throw new IllegalArgumentException(
@@ -326,7 +340,7 @@ public class CartService {
         }
 
         BigDecimal certificateAmount =
-                getGiftCertificateAmount();
+                order.certificateAmount();
 
         // M3-01: оплата через Adapter
         if (Money.isPositive(finalPrice)
