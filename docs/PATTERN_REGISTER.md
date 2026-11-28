@@ -12,28 +12,31 @@
 | # | Pattern | Category | Lecture | Problem in this project (the smell it removes) | Key classes | Test | Alternative considered |
 |---|---|---|---|---|---|---|---|
 | 1 | Factory Method | Creational | practice 1 | Отделяет создание различных типов курсов от основной бизнес-логики и позволяет добавлять новые типы без изменения существующих фабрик. | Course, CourseFactory, LanguageCourse, LanguageCourseFactory, ExamPrepCourse, ExamPrepCourseFactory, SpeakingCourse, SpeakingCourseFactory | [CourseFactoryTest](../src/test/java/kz/kaznaru/capstone/CourseFactoryTest.java), [ExtensionPointTest](../src/test/java/kz/kaznaru/capstone/ExtensionPointTest.java) | Constructor / direct object creation |
-| 2 | Strategy | Behavioral | practice 4 | Разделяет алгоритмы расчёта процентных и фиксированных скидок. | Discount, DiscountStrategy, PercentageDiscount, FixedDiscount, CartService | [DiscountStrategyTest](../src/test/java/kz/kaznaru/capstone/DiscountStrategyTest.java) | if/else conditional logic |
+| 2 | Strategy | Behavioral | practice 4 | Разделяет алгоритмы расчёта процентных и фиксированных скидок. Скидка применяется только по промокоду (FIX-05): промокод хранит Discount с выбранной стратегией. | Discount, DiscountStrategy, PercentageDiscount, FixedDiscount, CartService | [DiscountStrategyTest](../src/test/java/kz/kaznaru/capstone/DiscountStrategyTest.java), [PromoCodeTest](../src/test/java/kz/kaznaru/capstone/PromoCodeTest.java) | if/else conditional logic |
 | 3 | Observer | Behavioral | practice 4 | Отделяет уведомления и журналирование от основной операции покупки курса. | Enrollment, EnrollmentObserver, EnrollmentNotification, EnrollmentLogger, CartService | [EnrollmentObserverTest](../src/test/java/kz/kaznaru/capstone/EnrollmentObserverTest.java) | Direct method calls |
 | 4 | State | Behavioral | practice 5 | Инкапсулирует правила переходов между состояниями регистрации и определяет допустимость завершения уроков. | Enrollment, EnrollmentState, PendingState, ActiveState, CompletedState, CancelledState, CourseProgressService | [EnrollmentStateTest](../src/test/java/kz/kaznaru/capstone/EnrollmentStateTest.java) | Enum + if/else |
 | 5 | Adapter | Structural | M3-01 | Устраняет несовместимость интерфейсов приложения и учебной платёжной системы, преобразует единицы измерения суммы и результат оплаты. | PaymentProcessor, PaymentAdapter, LegacyPaymentSystem, CartService | [PaymentAdapterTest](../src/test/java/kz/kaznaru/capstone/PaymentAdapterTest.java) | Direct integration / изменение интерфейса платёжной системы |
 | 6 | Iterator | Behavioral | M3-02 | Отделяет механизм последовательного обхода уроков от пользовательского интерфейса и внутреннего представления коллекции. | LessonIterator, CourseProgress, Lesson, Iterator, Iterable, App | [LessonIteratorTest](../src/test/java/kz/kaznaru/capstone/LessonIteratorTest.java) | Index-based loop / стандартный Iterator коллекции |
 | 7 | Proxy | Structural | M3-03 | Отделяет проверку приобретения курса от пользовательского интерфейса и бизнес-логики отслеживания прогресса. | CourseAccess, CourseAccessProxy, CourseProgressService, CartService, App | [CourseAccessProxyTest](../src/test/java/kz/kaznaru/capstone/CourseAccessProxyTest.java) | Inline access checks / проверки внутри сервиса |
-| 8 | Combination: Proxy + State | Combination (Structural + Behavioral) | M3-04 | Объединяет проверку права доступа к курсу и проверку допустимости операции в текущем состоянии регистрации. | CourseAccessProxy, CourseAccess, CourseProgressService, Enrollment, EnrollmentState, ActiveState, CompletedState | [ProxyStateCombinationTest](../src/test/java/kz/kaznaru/capstone/ProxyStateCombinationTest.java) | Единый сервис с проверками покупки и состояния через if/else |
+| 8 | Builder | Creational | M5-01 | Убирает расчёт сумм заказа, разбросанный по нескольким методам CartService: заказ с обязательной частью (курсы) и необязательными (промокод, подарочный сертификат) собирается по шагам, а build() проверяет его и один раз рассчитывает суммы. | Order, Order.Builder, CartService | [OrderBuilderTest](../src/test/java/kz/kaznaru/capstone/OrderBuilderTest.java) | Конструктор с множеством параметров / record CheckoutSummary с расчётом в CartService |
+| 9 | Command | Behavioral | M5-02 | Позволяет отменить последнее действие корзины без хранения в консоли знаний о том, как отменять каждое действие. | CartCommand, AddCourseCommand, RemoveCourseCommand, ApplyPromoCodeCommand, RemoveDiscountCommand, CartCommandHistory, CartService, App | [CartCommandTest](../src/test/java/kz/kaznaru/capstone/CartCommandTest.java) | Обратные действия через if/else в App / хранение копий всей корзины |
+| 10 | Combination: Proxy + State | Combination (Structural + Behavioral) | M3-04 | Объединяет проверку права доступа к курсу и проверку допустимости операции в текущем состоянии регистрации. | CourseAccessProxy, CourseAccess, CourseProgressService, Enrollment, EnrollmentState, ActiveState, CompletedState | [ProxyStateCombinationTest](../src/test/java/kz/kaznaru/capstone/ProxyStateCombinationTest.java) | Единый сервис с проверками покупки и состояния через if/else |
 
-В реестре содержатся семь самостоятельных GoF-паттернов
+В реестре содержатся девять самостоятельных GoF-паттернов
 и одна отдельно задокументированная комбинация.
 
-Строка Combination не является восьмым самостоятельным
-GoF-паттерном.
+Builder и Command добавлены в M5 по замечанию преподавателя
+(ADR-0007). Строка Combination не является десятым
+самостоятельным GoF-паттерном.
 
 ## Pattern statistics
 
 | Category | Count |
 |---|---:|
-| Creational | 1 |
+| Creational | 2 |
 | Structural | 2 |
-| Behavioral | 4 |
-| Total GoF patterns | 7 |
+| Behavioral | 5 |
+| Total GoF patterns | 9 |
 | Combination | 1 |
 
 Repository учитывается отдельно как архитектурный паттерн.
@@ -98,7 +101,20 @@ Discount выбирает соответствующую реализацию
 Выбор конкретной стратегии по типу скидки сохраняется
 в существующей реализации.
 
-Тест: DiscountStrategyTest.
+FIX-05: клиент не задаёт тип и размер скидки.
+Скидка применяется только по промокоду из набора,
+заданного в CartService:
+
+| Промокод | Скидка | Concrete Strategy |
+|---|---|---|
+| WELCOME10 | 10% | PercentageDiscount |
+| STUDENT15 | 15% | PercentageDiscount |
+| SAVE5000 | 5 000 KZT | FixedDiscount |
+
+REFACTOR-01: суммы скидок рассчитываются в BigDecimal,
+процентная скидка округляется до тиынов (HALF_UP).
+
+Тесты: DiscountStrategyTest, PromoCodeTest.
 
 ### 3. Observer
 
@@ -194,7 +210,8 @@ Enrollment.canContinueLearning().
 - Adapter: PaymentAdapter.
 - Adaptee: LegacyPaymentSystem.
 
-PaymentProcessor предоставляет метод pay(double amount).
+PaymentProcessor предоставляет метод pay(BigDecimal amount)
+(до REFACTOR-01 — pay(double amount)).
 
 LegacyPaymentSystem принимает сумму в тиынах
 и возвращает числовой код результата.
@@ -326,6 +343,95 @@ CertificateService самостоятельно проверяет
 
 Реализация:
 [PR #67 — Proxy](https://github.com/extwel/LinguaHub/pull/67).
+
+### 8. Builder
+
+Категория: Creational.
+
+Добавлен в рамках M5-01 по замечанию преподавателя.
+
+Используется для пошагового создания заказа.
+
+Основные роли:
+
+- Product: Order.
+- Builder: Order.Builder.
+- Director: CartService (метод buildOrder()).
+
+Заказ состоит из обязательной части (курсы)
+и необязательных частей (скидка по промокоду,
+подарочный сертификат).
+
+Order.Builder предоставляет шаги:
+
+- addCourse(Course), addCourses(Collection).
+- promoCode(String, Discount) или discount(Discount).
+- giftCertificate(GiftCertificate).
+- build().
+
+build() проверяет заказ (хотя бы один курс,
+сертификат не использован) и в одном месте
+рассчитывает суммы: стоимость, скидку,
+сумму сертификата и итог к оплате.
+
+Order неизменяем: класс final, конструктор private,
+список курсов неизменяемый. Создать заказ можно
+только через Builder.
+
+CartService собирает заказ в prepareCheckout(),
+purchaseCourses() и при расчёте сумм корзины.
+Order заменил CheckoutSummary.
+
+Преимущества:
+
+- Один источник расчёта сумм вместо нескольких методов.
+- Читаемое создание объекта с необязательными частями.
+- Проверка заказа целиком перед созданием.
+
+Тест: OrderBuilderTest.
+
+Реализация:
+[PR #101 — Builder](https://github.com/extwel/LinguaHub/pull/101).
+
+### 9. Command
+
+Категория: Behavioral.
+
+Добавлен в рамках M5-02 по замечанию преподавателя.
+
+Используется для отмены действий корзины.
+
+Основные роли:
+
+- Command: CartCommand (execute(), undo(), description()).
+- Concrete Commands: AddCourseCommand, RemoveCourseCommand,
+  ApplyPromoCodeCommand, RemoveDiscountCommand.
+- Receiver: CartService.
+- Invoker: CartCommandHistory.
+- Client: App.
+
+CartCommandHistory выполняет команды и хранит их в стеке.
+В историю попадают только команды, изменившие корзину.
+
+Пункт меню «11. Отменить последнее действие» отменяет
+последнюю команду (LIFO).
+
+Перед действием команда запоминает состояние скидки,
+промокода и подарочного сертификата и восстанавливает
+его при отмене. Списанный сертификат не восстанавливается.
+
+После покупки история очищается: покупка необратима.
+
+Преимущества:
+
+- Консоль не знает, как отменять каждое действие.
+- Новое отменяемое действие добавляется новым классом.
+- История действий хранится в одном месте.
+
+Тест: CartCommandTest.
+
+Реализация:
+[PR #102 — Command](https://github.com/extwel/LinguaHub/pull/102).
 
 ## Pattern Combination
 
@@ -465,6 +571,18 @@ CourseService зависит от интерфейса CourseRepository,
 Repository сохраняется как архитектурный паттерн
 и не включается в количество GoF-паттернов.
 
+## Teacher review corrections (M5)
+
+| Замечание | Исправление | Тест | Pull Request |
+|---|---|---|---|
+| Клиент сам вводит скидку (меню 4) | Скидка только по промокоду | PromoCodeTest, AppTest | [#100](https://github.com/extwel/LinguaHub/pull/100) |
+| Деньги в double | BigDecimal, класс Money (2 знака, HALF_UP) | MoneyTest | [#99](https://github.com/extwel/LinguaHub/pull/99) |
+| Нужны Builder (заказ) и Command (отмена) | Order.Builder; CartCommand + CartCommandHistory | OrderBuilderTest, CartCommandTest | [#101](https://github.com/extwel/LinguaHub/pull/101), [#102](https://github.com/extwel/LinguaHub/pull/102) |
+| B6: повторное использование сертификата | IllegalStateException | GiftCertificateTest, AppTest | [#97](https://github.com/extwel/LinguaHub/pull/97) |
+| B7: id курса 0 или отрицательный | Проверка id > 0 в Course | CourseFactoryTest, FileCourseRepositoryTest | [#98](https://github.com/extwel/LinguaHub/pull/98) |
+
+Подробнее: [ADR-0007](adr/0007-teacher-review-corrections.md).
+
 ## Rejected patterns
 
 Следующие паттерны были отклонены при проектировании
@@ -473,11 +591,14 @@ Repository сохраняется как архитектурный паттер
 | Pattern | Why rejected | ADR |
 |---|---|---|
 | Abstract Factory | Проект не требует создания семейств связанных объектов. Factory Method достаточно для существующих типов курсов. | [ADR-0002](adr/0002-pattern-selection.md) |
-| Builder | Для текущих сценариев достаточно конструкторов и существующих фабрик. Builder может быть полезен при усложнении создания объектов, но пока не внедрён. | [ADR-0002](adr/0002-pattern-selection.md), [ADR-0005](adr/0005-advanced-patterns.md) |
 | Mediator | Нет достаточной необходимости в отдельном посреднике между компонентами. | [ADR-0002](adr/0002-pattern-selection.md) |
 | Facade | Удалён в AUDIT-02. CheckoutFacade делегировал операции одному CartService и создавал лишний уровень абстракции. | [ADR-0004](adr/0004-pattern-audit.md) |
 | Composite | В текущей модели каталог и уроки представлены плоскими коллекциями. Иерархия составных курсов не реализована. | [ADR-0005](adr/0005-advanced-patterns.md) |
 | Bridge | Отсутствуют две независимо развивающиеся иерархии абстракций и реализаций, требующие Bridge. | [ADR-0005](adr/0005-advanced-patterns.md) |
+
+Builder ранее был в этом списке (ADR-0002, ADR-0005).
+В M5 он реализован для заказа по замечанию преподавателя
+(M5-01, ADR-0007) и перенесён в Implemented patterns.
 
 ## Pattern Audit
 
@@ -499,9 +620,17 @@ Repository сохраняется как архитектурный паттер
 - Iterator.
 - Proxy.
 
-Таким образом, текущая реализация содержит
+Таким образом, по итогам M3 реализация содержала
 семь самостоятельных GoF-паттернов
-и охватывает все три категории.
+и охватывала все три категории.
+
+В рамках M5 по замечанию преподавателя добавлены:
+
+- Builder (заказ, M5-01).
+- Command (отмена действий корзины, M5-02).
+
+Текущая реализация содержит девять самостоятельных
+GoF-паттернов.
 
 Также реализована комбинация Proxy + State.
 
@@ -545,3 +674,4 @@ PurchaseTest, AppTest и EndToEndTest.
 - [ADR-0004: Pattern Audit](adr/0004-pattern-audit.md)
 - [ADR-0005: Advanced Patterns](adr/0005-advanced-patterns.md)
 - [ADR-0006: Second Repository — File Storage](adr/0006-file-course-repository.md)
+- [ADR-0007: Teacher Review Corrections](adr/0007-teacher-review-corrections.md)

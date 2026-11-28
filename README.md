@@ -121,12 +121,27 @@ RepositorySelectionTest проверяет выбор режима,
 | US-02 | Поиск курсов по языку и уровню        |
 | US-03 | Добавление курса в корзину            |
 | US-04 | Удаление курса из корзины             |
-| US-05 | Применение скидок                     |
+| US-05 | Применение скидки по промокоду        |
 | US-06 | Использование подарочных сертификатов |
 | US-07 | Подтверждение покупки                 |
 | US-08 | Покупка курса и регистрация           |
 | US-09 | Отслеживание прогресса обучения       |
 | US-10 | Получение сертификата                 |
+
+Скидка применяется только по промокоду (меню 4):
+
+| Промокод  | Скидка    |
+| --------- | --------- |
+| WELCOME10 | 10%       |
+| STUDENT15 | 15%       |
+| SAVE5000  | 5 000 KZT |
+
+Подарочные сертификаты (меню 6): GIFT5000, GIFT10000, GIFT50000.
+
+Пункт меню 11 «Отменить последнее действие» отменяет
+добавление или удаление курса, применение промокода
+и отмену скидки (паттерн Command). После покупки
+история действий очищается.
 
 ## Architecture
 
@@ -179,7 +194,7 @@ classDiagram
         -String title
         -String language
         -String level
-        -double price
+        -BigDecimal price
         -int durationHours
         -String description
         -boolean available
@@ -187,7 +202,7 @@ classDiagram
         +getTitle() String
         +getLanguage() String
         +getLevel() String
-        +getPrice() double
+        +getPrice() BigDecimal
         +getDurationHours() int
         +getDescription() String
         +isAvailable() boolean
@@ -261,7 +276,7 @@ classDiagram
 
 #### 2. Cart and Checkout
 
-Strategy, Observer и Adapter.
+Strategy, Observer, Adapter, Builder и Command.
 
 CartService использует PaymentProcessor как целевой
 интерфейс обработки платежей.
@@ -280,6 +295,15 @@ Adapter также преобразует числовой код результ
 корзина сохраняется, а Observer не отправляет
 уведомления об успешной регистрации.
 
+Денежные суммы хранятся в BigDecimal.
+Класс Money задаёт общие правила: 2 знака (тиыны),
+округление HALF_UP, сравнение через compareTo.
+
+Скидка применяется только по промокоду (Strategy).
+Заказ собирается через Order.Builder (Builder).
+Действия корзины выполняются командами
+и могут быть отменены (Command).
+
 ~~~mermaid
 classDiagram
     direction TB
@@ -287,39 +311,91 @@ classDiagram
     class App
     class Course
 
+    class Money {
+        <<utility>>
+        +SCALE int
+        +ROUNDING RoundingMode
+        +ZERO BigDecimal
+        +of(long amount) BigDecimal
+        +of(String amount) BigDecimal
+        +normalize(BigDecimal amount) BigDecimal
+    }
+
     class Cart {
         -List courses
         +addCourse(Course course) boolean
         +removeCourse(long courseId) boolean
         +getCourses() List~Course~
-        +getTotalPrice() double
+        +getTotalPrice() BigDecimal
     }
 
     class CartService {
         -Cart cart
         -PaymentProcessor paymentProcessor
+        -Map promoCodes
+        -Map certificates
         +addCourse(Course course) boolean
         +removeCourse(long courseId) boolean
+        +applyPromoCode(String code) void
         +applyDiscount(Discount discount) void
         +removeDiscount() void
         +applyGiftCertificate(String code) void
-        +getDiscountAmount() double
-        +getGiftCertificateAmount() double
-        +getFinalPrice() double
-        +prepareCheckout() CheckoutSummary
-        +purchaseCourses() double
+        +getDiscountAmount() BigDecimal
+        +getGiftCertificateAmount() BigDecimal
+        +getFinalPrice() BigDecimal
+        +prepareCheckout() Order
+        +purchaseCourses() BigDecimal
         +getPurchasedCourses() List~Course~
         +isPurchased(long courseId) boolean
+        -buildOrder() Order
     }
+
+    class Order {
+        <<final>>
+        +builder() Builder
+        +courses() List~Course~
+        +promoCode() Optional~String~
+        +totalPrice() BigDecimal
+        +discountAmount() BigDecimal
+        +certificateAmount() BigDecimal
+        +finalPrice() BigDecimal
+    }
+
+    class Builder {
+        +addCourses(Collection courses) Builder
+        +promoCode(String code, Discount discount) Builder
+        +discount(Discount discount) Builder
+        +giftCertificate(GiftCertificate certificate) Builder
+        +build() Order
+    }
+
+    class CartCommand {
+        <<interface>>
+        +execute() boolean
+        +undo() void
+        +description() String
+    }
+
+    class CartCommandHistory {
+        -Deque history
+        +execute(CartCommand command) boolean
+        +undo() Optional~String~
+        +clear() void
+    }
+
+    class AddCourseCommand
+    class RemoveCourseCommand
+    class ApplyPromoCodeCommand
+    class RemoveDiscountCommand
 
     class PaymentProcessor {
         <<interface>>
-        +pay(double amount) boolean
+        +pay(BigDecimal amount) boolean
     }
 
     class PaymentAdapter {
         -LegacyPaymentSystem legacyPaymentSystem
-        +pay(double amount) boolean
+        +pay(BigDecimal amount) boolean
     }
 
     class LegacyPaymentSystem {
@@ -328,9 +404,9 @@ classDiagram
 
     class Discount {
         -DiscountType type
-        -double value
+        -BigDecimal value
         -DiscountStrategy strategy
-        +calculateDiscount(double totalPrice) double
+        +calculateDiscount(BigDecimal totalPrice) BigDecimal
     }
 
     class DiscountType {
@@ -341,7 +417,7 @@ classDiagram
 
     class DiscountStrategy {
         <<interface>>
-        +calculateDiscount(double totalPrice, double value) double
+        +calculateDiscount(BigDecimal totalPrice, BigDecimal value) BigDecimal
     }
 
     class PercentageDiscount
@@ -349,17 +425,10 @@ classDiagram
 
     class GiftCertificate {
         -String code
-        -double amount
+        -BigDecimal amount
         -boolean used
         +use() void
         +isUsed() boolean
-    }
-
-    class CheckoutSummary {
-        -double totalPrice
-        -double discountAmount
-        -double certificateAmount
-        -double finalPrice
     }
 
     class Enrollment {
@@ -378,9 +447,22 @@ classDiagram
     class EnrollmentLogger
 
     App --> CartService
-    App ..> CheckoutSummary
+    App --> CartCommandHistory
+    App ..> Order
 
-    CartService ..> CheckoutSummary : creates
+    CartCommandHistory o-- CartCommand
+    CartCommand <|.. AddCourseCommand
+    CartCommand <|.. RemoveCourseCommand
+    CartCommand <|.. ApplyPromoCodeCommand
+    CartCommand <|.. RemoveDiscountCommand
+    AddCourseCommand --> CartService : receiver
+    RemoveCourseCommand --> CartService : receiver
+    ApplyPromoCodeCommand --> CartService : receiver
+    RemoveDiscountCommand --> CartService : receiver
+
+    CartService ..> Builder : director
+    Builder ..> Order : creates
+    Order *-- Builder
     CartService --> Cart
     CartService --> PaymentProcessor : uses
     CartService ..> PaymentAdapter : default implementation
@@ -388,7 +470,7 @@ classDiagram
     PaymentProcessor <|.. PaymentAdapter
     PaymentAdapter --> LegacyPaymentSystem : adapts
 
-    CartService --> Discount
+    CartService --> Discount : promo codes
     CartService --> GiftCertificate
     CartService --> Enrollment
     CartService --> EnrollmentNotification
@@ -396,6 +478,8 @@ classDiagram
     CartService --> Course : purchased courses
 
     Cart --> Course : contains
+    Cart ..> Money
+    Builder ..> Money
 
     Discount --> DiscountType
     Discount --> DiscountStrategy
@@ -699,15 +783,19 @@ flowchart TD
 | Adapter        | Structural | Адаптация интерфейса платёжной системы        | PaymentAdapterTest     |
 | Iterator       | Behavioral | Последовательный обход уроков курса           | LessonIteratorTest     |
 | Proxy          | Structural | Контроль доступа к приобретённым курсам       | CourseAccessProxyTest  |
+| Builder        | Creational | Пошаговое создание заказа (Order)             | OrderBuilderTest       |
+| Command        | Behavioral | Отмена действий корзины                       | CartCommandTest        |
 
-Всего реализовано семь GoF-паттернов.
+Всего реализовано девять GoF-паттернов.
+Builder и Command добавлены в M5 по замечанию
+преподавателя ([ADR-0007](docs/adr/0007-teacher-review-corrections.md)).
 
 | Category   | Count |
 | ---------- | ----: |
-| Creational |     1 |
+| Creational |     2 |
 | Structural |     2 |
-| Behavioral |     4 |
-| Total      |     7 |
+| Behavioral |     5 |
+| Total      |     9 |
 
 ### Pattern Combination
 
@@ -715,7 +803,7 @@ flowchart TD
 | ------------- | ------------------------------------------------------------ | ------------------------- |
 | Proxy + State | Проверка приобретения курса и допустимости операций обучения | ProxyStateCombinationTest |
 
-Комбинация не считается отдельным восьмым
+Комбинация не считается отдельным десятым
 GoF-паттерном.
 
 ### Extension Point — Factory Method
@@ -857,21 +945,27 @@ InMemoryCourseRepository реализует этот
 интерфейс и хранит данные в памяти.
 
 Repository учитывается отдельно
-от семи реализованных GoF-паттернов.
+от девяти реализованных GoF-паттернов.
 
 ### Rejected patterns
 
 - Abstract Factory — отсутствует необходимость
   создавать семейства связанных объектов.
 
-- Builder — на момент проектирования отсутствовала
-  необходимость сложного создания объектов.
-
 - Mediator — отсутствует необходимость
   в отдельном посреднике между компонентами.
 
 - Facade — удалён после Pattern Audit,
   поскольку создавал лишний уровень делегирования.
+
+- Composite — каталог и уроки представлены
+  плоскими коллекциями, иерархии составных курсов нет.
+
+- Bridge — нет двух независимо развивающихся
+  иерархий абстракций и реализаций.
+
+Builder ранее был в этом списке, но в M5 реализован
+для заказа (M5-01).
 
 Подробнее:
 
@@ -882,6 +976,7 @@ Repository учитывается отдельно
 - [ADR-0004: Pattern Audit](docs/adr/0004-pattern-audit.md)
 - [ADR-0005: Advanced Patterns and Extensibility](docs/adr/0005-advanced-patterns.md)
 - [ADR-0006: Second Repository — File Storage (CSV)](docs/adr/0006-file-course-repository.md)
+- [ADR-0007: Teacher Review Corrections](docs/adr/0007-teacher-review-corrections.md)
 
 ## M2-02 / Main Scenario — Purchase and Learning Lifecycle
 
@@ -945,9 +1040,9 @@ sequenceDiagram
 
     User->>App: Оформить покупку
     App->>CartService: prepareCheckout()
-    CartService->>Cart: getTotalPrice()
-    Cart-->>CartService: Сумма заказа
-    CartService-->>App: CheckoutSummary
+    CartService->>Order: Order.builder()...build()
+    Order-->>CartService: Order (суммы рассчитаны)
+    CartService-->>App: Order
     App-->>User: Показать итоговую стоимость
 
     User->>App: Подтвердить оплату
@@ -1093,8 +1188,13 @@ CourseProgressService для управления состоянием
 - LegacyPaymentSystem — учебная симуляция
   обработки платежа в тиынах.
 
-- CheckoutSummary — информация
-  о стоимости заказа.
+- Order — неизменяемый заказ, создаётся
+  через Order.Builder (Builder).
+
+- CartCommand и CartCommandHistory — действия
+  корзины с возможностью отмены (Command).
+
+- Money — общие правила денежных сумм (BigDecimal).
 
 - Cart — хранение выбранных курсов.
 
@@ -1184,6 +1284,8 @@ App взаимодействует напрямую с CartService.
 | Adapter                    | PaymentAdapterTest        |
 | Iterator                   | LessonIteratorTest        |
 | Proxy                      | CourseAccessProxyTest     |
+| Builder                    | OrderBuilderTest          |
+| Command                    | CartCommandTest           |
 | Combination: Proxy + State | ProxyStateCombinationTest |
 | Extension Point            | ExtensionPointTest        |
 
@@ -1206,7 +1308,7 @@ EndToEndTest проверяет полный сценарий
 | CourseRepositoryContractTest     | Абстрактный общий контракт CourseRepository                  |     — |
 | CourseRepositoryTest             | Контракт для InMemoryCourseRepository                        |     9 |
 | FileCourseRepositoryContractTest | Контракт для FileCourseRepository                            |     9 |
-| FileCourseRepositoryTest         | CSV-формат, сохранение после перезапуска, повреждённые данные |    20 |
+| FileCourseRepositoryTest         | CSV-формат, сохранение после перезапуска, повреждённые данные |    23 |
 | RepositorySelectionTest          | Выбор режима, начальное заполнение, сценарий в обоих режимах |    13 |
 
 Тесты файлового хранилища используют `@TempDir`
@@ -1234,33 +1336,33 @@ JaCoCo используется для анализа
 
 Минимальный порог покрытия строк — 60%.
 
-Фактическое покрытие на момент завершения M4-04
+Фактическое покрытие на момент завершения M5-02
 (`mvn clean verify`, отчёт `target/site/jacoco/index.html`):
 
 | Counter      | Covered / Total | Coverage |
 | ------------ | --------------: | -------: |
-| Lines        |      934 / 1014 |   92.11% |
-| Instructions |     3542 / 3797 |   93.28% |
-| Branches     |       323 / 379 |   85.22% |
-| Methods      |       190 / 194 |   97.94% |
-| Classes      |         41 / 41 |  100.00% |
+| Lines        |     1163 / 1225 |   94.94% |
+| Instructions |     4349 / 4570 |   95.16% |
+| Branches     |       404 / 460 |   87.83% |
+| Methods      |       249 / 253 |   98.42% |
+| Classes      |         49 / 49 |  100.00% |
 
 ### Test results
 
-Результаты на момент завершения M4-04:
+Результаты на момент завершения M5-02 (main после PR #102):
 
 | Metric                    | Result |
 | ------------------------- | -----: |
-| Tests                     |    238 |
+| Tests                     |    293 |
 | Failures                  |      0 |
 | Errors                    |      0 |
 | Skipped                   |      0 |
 | Architecture tests        |    3/3 |
 | CourseRepositoryTest      |    9/9 |
 | FileCourseRepositoryContractTest | 9/9 |
-| FileCourseRepositoryTest  |  20/20 |
+| FileCourseRepositoryTest  |  23/23 |
 | RepositorySelectionTest   |  13/13 |
-| CourseFactoryTest         |    6/6 |
+| CourseFactoryTest         |    8/8 |
 | DiscountStrategyTest      |    6/6 |
 | EnrollmentObserverTest    |    7/7 |
 | EnrollmentStateTest       |  10/10 |
@@ -1269,12 +1371,17 @@ JaCoCo используется для анализа
 | CourseAccessProxyTest     |  17/17 |
 | ProxyStateCombinationTest |    5/5 |
 | ExtensionPointTest        |  10/10 |
-| Analyzed classes          |     41 |
+| OrderBuilderTest          |  13/13 |
+| CartCommandTest           |  12/12 |
+| PromoCodeTest             |  13/13 |
+| MoneyTest                 |    9/9 |
+| GiftCertificateTest       |  23/23 |
+| Analyzed classes          |     49 |
 
 - Java release: 17.
 - JaCoCo coverage checks: passed.
 - Maven clean verify: BUILD SUCCESS.
-- Время сборки: 10.645 секунды.
+- Время сборки: 14.510 секунды.
 - CI (GitHub Actions) на main: success, включая Deliverables check.
 
 Результаты этапа M3 зафиксированы
@@ -1295,6 +1402,11 @@ JaCoCo используется для анализа
   перехода в COMPLETED вызывает IllegalStateException.
   Обработка этого исключения в App требует
   отдельного исправления.
+- Промокоды и подарочные сертификаты заданы
+  в коде CartService.
+- Отмена действий (Command) работает в пределах
+  одной сессии и только до покупки; отменённое
+  удаление возвращает курс в конец корзины.
 
 ## Releases
 
@@ -1358,6 +1470,34 @@ JaCoCo используется для анализа
 - В режиме file каталог курсов сохраняется после перезапуска.
 - Правила ArchitectureTest не изменены.
 - Решение описано в [ADR-0006](docs/adr/0006-file-course-repository.md).
+
+## M5 — Teacher review corrections
+
+После проверки v0.4 преподаватель оставил замечания.
+Каждое исправлено отдельным PR с регрессионными тестами:
+
+| Task        | Замечание                                   | Решение                                         | Pull Request                                           |
+| ----------- | ------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------ |
+| FIX-03      | B6: повторное использование сертификата     | IllegalStateException                           | [PR #97](https://github.com/extwel/LinguaHub/pull/97)   |
+| FIX-04      | B7: id курса 0 или отрицательный            | Проверка id > 0 в Course                        | [PR #98](https://github.com/extwel/LinguaHub/pull/98)   |
+| REFACTOR-01 | Деньги в double                             | BigDecimal, класс Money (2 знака, HALF_UP)      | [PR #99](https://github.com/extwel/LinguaHub/pull/99)   |
+| FIX-05      | Клиент сам вводит скидку                    | Скидка только по промокоду                      | [PR #100](https://github.com/extwel/LinguaHub/pull/100) |
+| M5-01       | Builder (заказ)                             | Order + Order.Builder                           | [PR #101](https://github.com/extwel/LinguaHub/pull/101) |
+| M5-02       | Command (отмена)                            | CartCommand + CartCommandHistory, меню 11       | [PR #102](https://github.com/extwel/LinguaHub/pull/102) |
+| M5-03       | Pattern Register, ADR                       | Реестр, ADR-0007, README                        | [Issue #96](https://github.com/extwel/LinguaHub/issues/96) |
+
+Замечания о списании сертификата до покупки (FIX-01, PR #72),
+Adapter (M3-01, PR #65), количестве ADR, Reflection и тегах
+были выполнены ранее.
+
+Результат:
+
+- Девять GoF-паттернов во всех трёх категориях и комбинация Proxy + State.
+- Денежные суммы в BigDecimal.
+- Скидка только по промокоду.
+- Отмена действий корзины.
+- Правила ArchitectureTest не изменены.
+- Решения описаны в [ADR-0007](docs/adr/0007-teacher-review-corrections.md).
 
 ## Team workflow
 
