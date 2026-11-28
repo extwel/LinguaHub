@@ -20,6 +20,11 @@ public abstract class Course {
             String description,
             boolean available
     ) {
+        // FIX-04 (B7): id курса должен быть положительным, как в Lesson
+        if (id <= 0) {
+            throw new IllegalArgumentException("ID курса должен быть положительным");
+        }
+
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Название курса не должно быть пустым");
         }

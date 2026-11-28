@@ -80,6 +80,44 @@ class CourseFactoryTest {
                 ));
     }
 
+    // FIX-04 (B7): id курса должен быть положительным для всех типов курсов
+    @Test
+    void factoriesRejectZeroAndNegativeId() {
+
+        CourseFactory[] factories = {
+                new LanguageCourseFactory(),
+                new ExamPrepCourseFactory(),
+                new SpeakingCourseFactory()
+        };
+
+        for (CourseFactory factory : factories) {
+
+            for (long invalidId : new long[]{0, -1, Long.MIN_VALUE}) {
+
+                IllegalArgumentException exception = assertThrows(
+                        IllegalArgumentException.class,
+                        () -> factory.createCourse(
+                                invalidId, "English A1", "English", "A1",
+                                25000, 40, "English course", true
+                        ));
+
+                assertEquals("ID курса должен быть положительным",
+                        exception.getMessage());
+            }
+        }
+    }
+
+    @Test
+    void factoryAcceptsMinimalPositiveId() {
+
+        Course course = new LanguageCourseFactory().createCourse(
+                1, "English A1", "English", "A1",
+                25000, 40, "English course", true
+        );
+
+        assertEquals(1L, course.getId());
+    }
+
     @Test
     void factoriesAreInterchangeable() {
 

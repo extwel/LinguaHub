@@ -229,6 +229,16 @@ class FileCourseRepositoryTest {
                 () -> new FileCourseRepository(dataFile()));
     }
 
+    // FIX-04 (B7): запись с id <= 0 в файле считается повреждённой
+    @Test
+    void rejectsRecordWithNonPositiveId() throws IOException {
+        writeData(HEADER + "\nLANGUAGE,0,English A1,English,Beginner,25000.0,40,Описание,true\n");
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> new FileCourseRepository(dataFile()));
+        assertTrue(error.getMessage().contains("ID курса должен быть положительным"));
+    }
+
     @Test
     void rejectsUnclosedQuote() throws IOException {
         writeData(HEADER + "\nLANGUAGE,1,\"English A1,English,Beginner,25000.0,40,Описание,true\n");
