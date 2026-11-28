@@ -177,6 +177,33 @@ public class CartService {
         return discount;
     }
 
+    // M5-02: состояние скидки, промокода и сертификата.
+    // Команды запоминают его перед действием и восстанавливают при undo().
+    // Методы package-private: доступны командам из пакета service,
+    // но не консоли.
+    record PricingState(
+            Discount discount,
+            String promoCode,
+            GiftCertificate certificate) {
+    }
+
+    PricingState pricingState() {
+        return new PricingState(discount, appliedPromoCode, appliedCertificate);
+    }
+
+    void restorePricingState(PricingState state) {
+        this.discount = state.discount();
+        this.appliedPromoCode = state.promoCode();
+
+        // Списанный сертификат вернуть нельзя (FIX-01, FIX-03)
+        GiftCertificate certificate = state.certificate();
+        this.appliedCertificate =
+                certificate != null && !certificate.isUsed()
+                        && !cart.getCourses().isEmpty()
+                        ? certificate
+                        : null;
+    }
+
     // M5-01: заказ собирается через Builder по шагам:
     // курсы -> скидка (промокод) -> подарочный сертификат.
     // Все суммы рассчитываются в одном месте — Order.Builder.build().
