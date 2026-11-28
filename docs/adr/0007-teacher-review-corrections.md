@@ -228,6 +228,38 @@ classDiagram
         +clear() void
     }
 
+    class AddCourseCommand {
+        -Course course
+        +execute() boolean
+        +undo() void
+    }
+
+    class RemoveCourseCommand {
+        -long courseId
+        +execute() boolean
+        +undo() void
+    }
+
+    class ApplyPromoCodeCommand {
+        -String code
+        +execute() boolean
+        +undo() void
+    }
+
+    class RemoveDiscountCommand {
+        +execute() boolean
+        +undo() void
+    }
+
+    class CartService {
+        ~pricingState() PricingState
+        ~restorePricingState(PricingState state) void
+    }
+
+    class App {
+        +main(String[] args) void
+    }
+
     CartCommand <|.. AddCourseCommand
     CartCommand <|.. RemoveCourseCommand
     CartCommand <|.. ApplyPromoCodeCommand
