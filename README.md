@@ -1587,7 +1587,7 @@ EndToEndTest проверяет полный сценарий
 | CourseRepositoryContractTest     | Абстрактный общий контракт CourseRepository                   |     — |
 | CourseRepositoryTest             | Контракт для InMemoryCourseRepository                         |     9 |
 | FileCourseRepositoryContractTest | Контракт для FileCourseRepository                             |     9 |
-| FileCourseRepositoryTest         | CSV-формат, сохранение после перезапуска, повреждённые данные |    23 |
+| FileCourseRepositoryTest         | CSV-формат, сохранение после перезапуска, повреждённые данные, UTF-8 BOM |    24 |
 | RepositorySelectionTest          | Выбор режима, начальное заполнение (7 курсов), сценарий в обоих режимах, покупка French A1 и Japanese A1 |    15 |
 
 Тесты файлового хранилища используют `@TempDir`
@@ -1615,32 +1615,32 @@ JaCoCo используется для анализа
 
 Минимальный порог покрытия строк — 60%.
 
-Фактическое покрытие релиза v1.0.2
+Фактическое покрытие релиза v1.0.3
 (`mvn clean verify`, отчёт `target/site/jacoco/index.html`):
 
 | Counter      | Covered / Total | Coverage |
 | ------------ | --------------: | -------: |
-| Lines        |     1174 / 1230 |   95.45% |
-| Instructions |     4361 / 4557 |   95.70% |
-| Branches     |       407 / 462 |   88.10% |
-| Methods      |       245 / 248 |   98.79% |
+| Lines        |     1178 / 1233 |   95.54% |
+| Instructions |     4383 / 4574 |   95.82% |
+| Branches     |       412 / 466 |   88.41% |
+| Methods      |       246 / 249 |   98.80% |
 | Classes      |         47 / 47 |  100.00% |
 
 ### Test results
 
-Результаты релиза v1.0.2:
+Результаты релиза v1.0.3:
 
 | Metric                           | Result |
 | -------------------------------- | -----: |
-| Tests                            |    300 |
+| Tests                            |    303 |
 | Failures                         |      0 |
 | Errors                           |      0 |
 | Skipped                          |      0 |
 | Architecture tests               |    3/3 |
-| AppTest                          |    10/10 |
+| AppTest                          |    11/11 |
 | CourseRepositoryTest             |    9/9 |
 | FileCourseRepositoryContractTest |    9/9 |
-| FileCourseRepositoryTest         |  23/23 |
+| FileCourseRepositoryTest         |  24/24 |
 | RepositorySelectionTest          |  15/15 |
 | CourseFactoryTest                |    8/8 |
 | DiscountStrategyTest             |    6/6 |
@@ -1661,7 +1661,7 @@ JaCoCo используется для анализа
 - Java release: 17.
 - JaCoCo coverage checks: passed.
 - Maven clean verify: BUILD SUCCESS.
-- Время сборки: 8.977 секунды.
+- Время сборки: 13.305 секунды.
 - CI (GitHub Actions) на main: success, включая Deliverables check.
 
 Результаты этапа M3 зафиксированы
@@ -1694,6 +1694,7 @@ JaCoCo используется для анализа
 - [v1.0 — Final release](https://github.com/extwel/LinguaHub/releases/tag/v1.0)
 - [v1.0.1 — Bug fixes](https://github.com/extwel/LinguaHub/releases/tag/v1.0.1)
 - [v1.0.2 — French и Japanese](https://github.com/extwel/LinguaHub/releases/tag/v1.0.2)
+- [v1.0.3 — Final audit fixes](https://github.com/extwel/LinguaHub/releases/tag/v1.0.3)
 
 Версия v0.2 фиксирует состояние проекта
 до рефакторинга Pattern Audit.
@@ -1720,6 +1721,11 @@ JaCoCo используется для анализа
 
 Версия v1.0.2 добавляет в каталог курсы French A1
 и Japanese A1 (Factory Method, без новых классов).
+
+Версия v1.0.3 — исправления итогового аудита (FIX-08):
+загрузка CSV с меткой UTF-8 BOM, выдача сертификата
+без изменения состояния регистрации, русское имя
+в сертификате по умолчанию.
 
 
 ## M3 — Advanced Patterns
