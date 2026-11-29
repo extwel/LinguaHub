@@ -147,6 +147,21 @@ public class App {
         ));
 
         repository.save(new kz.kaznaru.capstone.domain.SpeakingCourseFactory().createCourse(5, "English Speaking B1", "English", "Intermediate", Money.of(35000), 50, "Курс разговорного английского языка.", true));
+
+        // FEATURE: курсы французского и японского языков
+        repository.save(languageFactory.createCourse(
+                6, "French A1", "French", "Beginner",
+                Money.of(32000), 45,
+                "Начальный курс французского языка.",
+                true
+        ));
+
+        repository.save(languageFactory.createCourse(
+                7, "Japanese A1", "Japanese", "Beginner",
+                Money.of(40000), 50,
+                "Начальный курс японского языка: кана и первые фразы.",
+                true
+        ));
     }
 
     // FIX-07: ввод закончился (Ctrl+Z / Ctrl+D или конец входного потока)
