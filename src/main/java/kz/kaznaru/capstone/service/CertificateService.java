@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 import kz.kaznaru.capstone.domain.Course;
-import kz.kaznaru.capstone.domain.CourseProgress;
 import kz.kaznaru.capstone.domain.CompletionCertificate;
 
 public class CertificateService {
@@ -34,10 +33,12 @@ public class CertificateService {
                         new IllegalArgumentException(
                                 "Вы не приобрели этот курс"));
 
-        CourseProgress progress =
-                progressService.openCourse(course);
-
-        if (!progress.getRemainingLessons().isEmpty()) {
+        // FIX-08: выдача сертификата только читает прогресс.
+        // Открытие курса здесь переводило бы регистрацию
+        // из PENDING в ACTIVE без участия студента.
+        if (!progressService.hasProgress(courseId)
+                || !progressService.getProgress(courseId)
+                        .getRemainingLessons().isEmpty()) {
             throw new IllegalArgumentException(
                     "Сначала завершите все уроки курса");
         }

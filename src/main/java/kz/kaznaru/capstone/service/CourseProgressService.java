@@ -46,6 +46,11 @@ public class CourseProgressService implements CourseAccess {
         return progress;
     }
 
+    // FIX-08: проверка без открытия курса и без изменения состояния
+    public boolean hasProgress(long courseId) {
+        return progressMap.containsKey(courseId);
+    }
+
     public CourseProgress getProgress(long courseId) {
 
         CourseProgress progress = progressMap.get(courseId);

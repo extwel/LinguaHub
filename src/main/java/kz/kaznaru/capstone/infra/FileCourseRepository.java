@@ -89,6 +89,11 @@ public class FileCourseRepository implements CourseRepository {
             throw new UncheckedIOException("Не удалось прочитать файл курсов: " + file, e);
         }
 
+        // FIX-08: Excel и Блокнот сохраняют UTF-8 с меткой BOM в начале файла
+        if (content.startsWith("\uFEFF")) {
+            content = content.substring(1);
+        }
+
         List<List<String>> records = parseCsv(content);
         if (records.isEmpty()) {
             return;
