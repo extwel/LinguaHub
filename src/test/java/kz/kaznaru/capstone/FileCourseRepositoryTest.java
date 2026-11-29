@@ -288,4 +288,23 @@ class FileCourseRepositoryTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new FileCourseRepository(null));
     }
+
+    // FIX-08: файл, сохранённый в Excel или Блокноте с UTF-8 BOM,
+    // загружается, а при записи BOM не добавляется
+    @Test
+    void loadsFileWithUtf8ByteOrderMark() throws IOException {
+        writeData("\uFEFF" + HEADER + "\n"
+                + "LANGUAGE,1,English A1,English,Beginner,25000,40,Базовый курс.,true\n");
+
+        FileCourseRepository repository = new FileCourseRepository(dataFile());
+
+        assertEquals(1, repository.findAll().size());
+        assertEquals("English A1", repository.findById(1).orElseThrow().getTitle());
+
+        repository.save(languageCourse(2, "English B2", true));
+
+        String saved = Files.readString(dataFile(), StandardCharsets.UTF_8);
+        assertTrue(saved.startsWith(HEADER), saved);
+        assertEquals(2, new FileCourseRepository(dataFile()).findAll().size());
+    }
 }

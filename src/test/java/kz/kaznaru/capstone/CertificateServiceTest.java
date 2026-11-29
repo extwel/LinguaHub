@@ -196,4 +196,22 @@ class CertificateServiceTest {
                 () -> certificateService.issueCertificate(
                         1, "Student"));
     }
+
+    // FIX-08: запрос сертификата не открывает курс
+    // и не меняет состояние регистрации (State)
+    @Test
+    void shouldNotStartCourseWhenCertificateRequestedBeforeOpening() {
+
+        cartService.addCourse(course);
+        cartService.purchaseCourses();
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> certificateService.issueCertificate(1, "Student"));
+
+        assertEquals("Сначала завершите все уроки курса", error.getMessage());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> progressService.getEnrollmentStatus(1));
+    }
 }

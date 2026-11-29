@@ -48,6 +48,9 @@ public class App {
     private static final Path DEFAULT_DATA_PATH =
             Path.of("data", "courses.csv");
 
+    // FIX-08: имя в сертификате по умолчанию (консоль не запрашивает имя)
+    private static final String DEFAULT_STUDENT_NAME = "Студент LinguaHub";
+
     private static String formatPrice(BigDecimal price) {
         return PRICE_FORMAT.format(price) + " KZT";
     }
@@ -829,7 +832,7 @@ public class App {
 
                             CompletionCertificate certificate =
                                     certificateService.issueCertificate(
-                                            courseId, "Student Name");
+                                            courseId, DEFAULT_STUDENT_NAME);
 
                             System.out.println(
                                     "Поздравляем! Вы получили сертификат о завершении курса.");

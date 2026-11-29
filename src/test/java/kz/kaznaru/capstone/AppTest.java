@@ -485,4 +485,23 @@ class AppTest {
 
         return count;
     }
+
+    // FIX-08: сертификат в консоли выдаётся на русское имя по умолчанию
+    @Test
+    void shouldIssueCertificateWithDefaultStudentName() throws Exception {
+
+        String result = runApplication(new String[0], String.join("\n",
+                "English", "Beginner",
+                "1", "1",
+                "7", "1",
+                "9", "1",
+                "1", "1", "1", "2", "1", "3", "1", "4", "1", "5",
+                "0",
+                "10", "1",
+                "0"
+        ) + "\n");
+
+        assertTrue(result.contains("Имя студента: Студент LinguaHub"), result);
+        assertFalse(result.contains("Student Name"), result);
+    }
 }
