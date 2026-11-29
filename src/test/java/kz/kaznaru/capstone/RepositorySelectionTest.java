@@ -191,7 +191,7 @@ class RepositorySelectionTest {
         List<Course> courses =
                 repository.findAll();
 
-        assertEquals(5, courses.size());
+        assertEquals(7, courses.size());
 
         assertEquals(
                 "English A1",
@@ -209,7 +209,72 @@ class RepositorySelectionTest {
 
         App.seedCoursesIfEmpty(repository);
 
-        assertEquals(5, repository.findAll().size());
+        assertEquals(7, repository.findAll().size());
+    }
+
+    // 9a. Курсы французского и японского языков
+
+    @Test
+    void shouldSeedFrenchAndJapaneseCourses() {
+
+        CourseRepository repository =
+                App.createRepository(
+                        new String[]{"memory"}
+                );
+
+        App.seedCoursesIfEmpty(repository);
+
+        Course french = repository.findById(6).orElseThrow();
+
+        assertEquals("French A1", french.getTitle());
+        assertEquals("French", french.getLanguage());
+        assertEquals("Beginner", french.getLevel());
+        assertMoney("32000", french.getPrice());
+        assertTrue(french.isAvailable());
+
+        Course japanese = repository.findById(7).orElseThrow();
+
+        assertEquals("Japanese A1", japanese.getTitle());
+        assertEquals("Japanese", japanese.getLanguage());
+        assertEquals("Beginner", japanese.getLevel());
+        assertMoney("40000", japanese.getPrice());
+        assertTrue(japanese.isAvailable());
+    }
+
+    // 9b. Новые курсы находятся поиском и покупаются через консоль
+
+    @Test
+    void shouldFindAndBuyFrenchAndJapaneseCoursesInConsole() {
+
+        String french = runApplication(
+                new String[]{"memory"},
+                String.join("\n",
+                        "French", "Beginner",
+                        "1", "6",
+                        "7", "1",
+                        "0"
+                ) + "\n"
+        );
+
+        assertTrue(french.contains("French A1"), french);
+        assertTrue(french.contains("Курс успешно добавлен"), french);
+        assertTrue(french.contains("Покупка успешно подтверждена"), french);
+        assertFalse(french.contains("Ошибка:"), french);
+
+        String japanese = runApplication(
+                new String[]{"memory"},
+                String.join("\n",
+                        "Japanese", "Beginner",
+                        "1", "7",
+                        "7", "1",
+                        "0"
+                ) + "\n"
+        );
+
+        assertTrue(japanese.contains("Japanese A1"), japanese);
+        assertTrue(japanese.contains("Курс успешно добавлен"), japanese);
+        assertTrue(japanese.contains("Покупка успешно подтверждена"), japanese);
+        assertFalse(japanese.contains("Ошибка:"), japanese);
     }
 
     // 10. Существующие данные не перезаписываются
@@ -267,7 +332,7 @@ class RepositorySelectionTest {
         assertTrue(Files.exists(file));
 
         assertEquals(
-                5,
+                7,
                 firstRepository.findAll().size()
         );
 
@@ -275,14 +340,14 @@ class RepositorySelectionTest {
                 App.createRepository(args);
 
         assertEquals(
-                5,
+                7,
                 secondRepository.findAll().size()
         );
 
         App.seedCoursesIfEmpty(secondRepository);
 
         assertEquals(
-                5,
+                7,
                 secondRepository.findAll().size()
         );
 
@@ -350,7 +415,7 @@ class RepositorySelectionTest {
         CourseRepository reopened =
                 App.createRepository(args);
 
-        assertEquals(5, reopened.findAll().size());
+        assertEquals(7, reopened.findAll().size());
     }
 
     // Полный пользовательский сценарий
