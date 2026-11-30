@@ -161,9 +161,10 @@ public final class Order {
             BigDecimal discountedTotal =
                     Money.subtractNotBelowZero(total, discountAmount);
 
+            // FIX-10: зачитывается остаток, а не номинал сертификата
             BigDecimal certificateAmount = giftCertificate == null
                     ? Money.ZERO
-                    : Money.min(giftCertificate.getAmount(), discountedTotal);
+                    : Money.min(giftCertificate.getBalance(), discountedTotal);
 
             BigDecimal finalPrice =
                     Money.subtractNotBelowZero(discountedTotal, certificateAmount);

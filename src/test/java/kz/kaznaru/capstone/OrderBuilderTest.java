@@ -179,6 +179,23 @@ class OrderBuilderTest {
         assertThrows(IllegalStateException.class, builder::build);
     }
 
+    // FIX-10: частично использованный сертификат зачитывается по остатку
+    @Test
+    void usesRemainingBalanceOfPartiallyRedeemedCertificate() {
+
+        GiftCertificate certificate =
+                new GiftCertificate("GIFT5000", Money.of(5000));
+        certificate.redeem(Money.of(3000));
+
+        Order order = Order.builder()
+                .addCourse(course(1, "25000"))
+                .giftCertificate(certificate)
+                .build();
+
+        assertMoney("2000", order.certificateAmount());
+        assertMoney("23000", order.finalPrice());
+    }
+
     @Test
     void builtOrderIsImmutable() {
 

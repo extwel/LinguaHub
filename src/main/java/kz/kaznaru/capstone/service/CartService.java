@@ -381,10 +381,12 @@ public class CartService {
         // после успешной оплаты заказа.
         // Если сертификат не уменьшил стоимость,
         // он остаётся неиспользованным.
+        // FIX-10: списывается только зачтённая сумма,
+        // остаток можно потратить в следующем заказе.
         if (appliedCertificate != null
                 && Money.isPositive(certificateAmount)) {
 
-            appliedCertificate.use();
+            appliedCertificate.redeem(certificateAmount);
         }
 
         List<Course> coursesToPurchase =
