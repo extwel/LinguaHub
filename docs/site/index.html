@@ -617,19 +617,21 @@ const LVORD=['Beginner','Intermediate','Upper-Intermediate','Advanced'];
 const LANGLM={English:'liberty',German:'cologne',French:'eiffel',Japanese:'fuji'};
 const PROMO={WELCOME10:['p',10],STUDENT15:['p',15],SAVE5000:['f',5000]};
 const GIFT={GIFT5000:5000,GIFT10000:10000,GIFT50000:50000,USED1000:1000};
-const st={cart:[],promo:null,cert:null,used:new Set(['USED1000']),bought:[],hist:[],prog:{},certs:{},name:'Студент LinguaHub'};
+const st={cart:[],promo:null,cert:null,used:new Set(['USED1000']),spent:{},bought:[],hist:[],prog:{},certs:{},name:'Студент LinguaHub'};
 const byId=id=>C.find(c=>c.id===id);
+/* FIX-10: остаток сертификата = номинал минус уже зачтённое */
+const left=k=>GIFT[k]-(st.spent[k]||0);
 const money=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n)+' ₸';
-function order(){const total=st.cart.reduce((a,id)=>a+byId(id).p,0);let disc=0;if(st.promo){const[k,v]=PROMO[st.promo];disc=k==='p'?Math.round(total*v)/100:Math.min(v,total)}const dt=Math.max(0,total-disc),ca=st.cert?Math.min(GIFT[st.cert],dt):0;return{total,disc,ca,fin:Math.max(0,dt-ca)}}
+function order(){const total=st.cart.reduce((a,id)=>a+byId(id).p,0);let disc=0;if(st.promo){const[k,v]=PROMO[st.promo];disc=k==='p'?Math.round(total*v)/100:Math.min(v,total)}const dt=Math.max(0,total-disc),ca=st.cert?Math.min(left(st.cert),dt):0;return{total,disc,ca,fin:Math.max(0,dt-ca)}}
 const snap=()=>({promo:st.promo,cert:st.cert});
 function restore(s){st.promo=s.promo;st.cert=s.cert&&!st.used.has(s.cert)&&st.cart.length?s.cert:null}
 function addCourse(id){const c=byId(id);if(st.bought.includes(id))throw'Вы уже купили этот курс';if(!c.av)throw'Этот курс недоступен для покупки';if(st.cart.includes(id))return false;const s=snap();st.cart.push(id);st.hist.push({k:'add',id,s,d:`добавление курса «${c.t}»`});return true}
-function removeCourse(id){if(!st.cart.includes(id))return false;const s=snap();st.cart=st.cart.filter(x=>x!==id);if(!st.cart.length)st.cert=null;st.hist.push({k:'rm',id,s,d:`удаление курса «${byId(id).t}»`});return true}
+function removeCourse(id){if(!st.cart.includes(id))return false;const s=snap();st.cart=st.cart.filter(x=>x!==id);if(!st.cart.length){st.cert=null;st.promo=null}else if(st.promo&&PROMO[st.promo][0]==='f'&&PROMO[st.promo][1]>order().total)st.promo=null;st.hist.push({k:'rm',id,s,d:`удаление курса «${byId(id).t}»`});return true}
 function applyPromo(code){code=(code||'').trim().toUpperCase();if(!code)throw'Введите промокод';if(!PROMO[code])throw'Недействительный промокод';if(!st.cart.length)throw'Корзина пуста';const[k,v]=PROMO[code];if(k==='f'&&v>order().total)throw'Скидка не может превышать стоимость корзины';const s=snap();st.promo=code;st.hist.push({k:'promo',s,d:`применение промокода ${code}`})}
 function removeDiscount(){if(!st.promo)return false;const s=snap();st.promo=null;st.hist.push({k:'nod',s,d:'отмена скидки'});return true}
 function applyGift(code){code=(code||'').trim().toUpperCase();if(!code)throw'Введите код сертификата';if(!(code in GIFT))throw'Недействительный сертификат';if(st.used.has(code))throw'Сертификат уже использован';if(!st.cart.length)throw'Корзина пуста';if(st.cert)throw'Сертификат уже применён к заказу';const o=order();if(o.total-o.disc<=0)throw'Заказ уже не требует оплаты';st.cert=code}
 function undo(){const h=st.hist.pop();if(!h)return null;if(h.k==='add')st.cart=st.cart.filter(x=>x!==h.id);if(h.k==='rm')st.cart.push(h.id);restore(h.s);return h.d}
-function purchase(){if(!st.cart.length)throw'Корзина пуста';const o=order();if(st.cert&&o.ca>0)st.used.add(st.cert);for(const id of st.cart){st.bought.push(id);st.prog[id]={done:[],state:'PENDING'}}st.cart=[];st.promo=null;st.cert=null;st.hist=[];return o.fin}
+function purchase(){if(!st.cart.length)throw'Корзина пуста';const o=order();if(st.cert&&o.ca>0){st.spent[st.cert]=(st.spent[st.cert]||0)+o.ca;if(left(st.cert)<=0)st.used.add(st.cert)}for(const id of st.cart){st.bought.push(id);st.prog[id]={done:[],state:'PENDING'}}st.cart=[];st.promo=null;st.cert=null;st.hist=[];return o.fin}
 function openCourse(id){if(!st.bought.includes(id))throw'Доступ запрещён: сначала приобретите курс';const p=st.prog[id];if(p.state==='PENDING')p.state='ACTIVE';return p}
 function completeLesson(id,n){if(!st.bought.includes(id))throw'Доступ запрещён: сначала приобретите курс';const p=st.prog[id];if(p.state!=='ACTIVE')throw'Обучение недоступно в текущем состоянии: '+p.state;if(p.done.includes(n))return false;p.done.push(n);if(p.done.length===5)p.state='COMPLETED';return true}
 function issue(id){if(!st.bought.includes(id))throw'Вы не приобрели этот курс';if(st.prog[id].done.length<5)throw'Сначала завершите все уроки курса';const d=new Date();return st.certs[id]||(st.certs[id]={date:d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}),no:`LH-${d.getFullYear()}-${String(id).padStart(3,'0')}-${Math.random().toString(16).slice(2,6).toUpperCase()}`})}
@@ -771,7 +773,7 @@ function vCart(){const v=$('[data-v=cart]'),o=order(),last=st.hist[st.hist.lengt
    <div class="total"><span>К оплате</span><b id="s4"></b></div>
    <a class="btn btn-primary btn-block" href="#checkout">Оформить заказ</a>${undoBtn}</aside></div></div>`;
  const vals=[o.total,o.disc,o.ca,o.fin];['s1','s2','s3','s4'].forEach((k,i)=>{const el=$('#'+k);el.dataset.v=prev[k]||0;tween(el,vals[i],i===1||i===2);prev[k]=vals[i]});
- $$('[data-rm]',v).forEach(b=>b.onclick=()=>{const id=+b.dataset.rm;b.closest('.line').classList.add('gone');setTimeout(()=>{removeCourse(id);badge(true);toast(`«${byId(id).t}» убран из корзины`,'info');vCart();const f=$('[data-rm]',v)||$('#un',v)||$('.empty .btn',v);if(f)f.focus()},RM?0:220)});
+ $$('[data-rm]',v).forEach(b=>b.onclick=()=>{const id=+b.dataset.rm;b.closest('.line').classList.add('gone');setTimeout(()=>{const pr=st.promo;removeCourse(id);badge(true);toast(`«${byId(id).t}» убран из корзины`,'info');if(pr&&!st.promo)toast(`Промокод ${pr} отменён: он не подходит к новой сумме корзины`,'info');vCart();const f=$('[data-rm]',v)||$('#un',v)||$('.empty .btn',v);if(f)f.focus()},RM?0:220)});
  const pf=$('#pf');if(pf){const i=$('#pi'),e=$('#pe');i.oninput=()=>clearError(i,e);pf.onsubmit=ev=>{ev.preventDefault();try{applyPromo(i.value);toast(`Промокод ${st.promo} применён`);vCart();const n=$('#nod');if(n)n.focus()}catch(er){fieldError(i,e,er)}}}
  const gf=$('#gf');if(gf){const i=$('#gi'),e=$('#ge');i.oninput=()=>clearError(i,e);gf.onsubmit=ev=>{ev.preventDefault();try{applyGift(i.value);toast(`Сертификат ${st.cert} применён`);vCart()}catch(er){fieldError(i,e,er)}}}
  const n=$('#nod');if(n)n.onclick=()=>{removeDiscount();toast('Скидка убрана','info');vCart();const p=$('#pi');if(p)p.focus()};
