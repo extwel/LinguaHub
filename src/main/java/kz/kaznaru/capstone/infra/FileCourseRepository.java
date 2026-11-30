@@ -71,6 +71,10 @@ public class FileCourseRepository implements CourseRepository {
 
     @Override
     public void save(Course course) {
+        // FIX-11: понятная ошибка вместо NullPointerException
+        if (course == null) {
+            throw new IllegalArgumentException("Курс не может быть null");
+        }
         // Проверяем тип до изменения данных, чтобы память и файл не разошлись.
         typeOf(course);
         courses.save(course);

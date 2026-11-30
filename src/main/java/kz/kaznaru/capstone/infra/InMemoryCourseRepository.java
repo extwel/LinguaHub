@@ -33,6 +33,10 @@ public class InMemoryCourseRepository implements CourseRepository {
 
     @Override
     public void save(Course course) {
+        // FIX-11: понятная ошибка вместо NullPointerException
+        if (course == null) {
+            throw new IllegalArgumentException("Курс не может быть null");
+        }
         courses.put(course.getId(), course);
     }
 }
