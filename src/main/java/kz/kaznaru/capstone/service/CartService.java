@@ -127,16 +127,15 @@ public class CartService {
         return removed;
     }
 
-    public void applyDiscount(Discount discount) {
+    // FIX-12: метод закрыт. Раньше он был публичным, и любой код,
+    // кроме консоли, мог задать произвольную скидку в обход FIX-05.
+    // Discount приходит только из набора промокодов.
+    private void applyDiscount(Discount discount) {
 
-        if (discount == null) {
-            throw new IllegalArgumentException(
-                    "Скидка не может быть пустой");
-        }
-
+        // Проверка, что скидка подходит к сумме корзины
+        // (фиксированная скидка не больше стоимости)
         discount.calculateDiscount(cart.getTotalPrice());
         this.discount = discount;
-        this.appliedPromoCode = null;
     }
 
     // FIX-05: клиент вводит только промокод,

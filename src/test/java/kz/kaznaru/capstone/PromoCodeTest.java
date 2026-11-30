@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import kz.kaznaru.capstone.domain.Cart;
 import kz.kaznaru.capstone.domain.Course;
+import kz.kaznaru.capstone.domain.Discount;
 import kz.kaznaru.capstone.domain.DiscountType;
 import kz.kaznaru.capstone.domain.LanguageCourse;
 import kz.kaznaru.capstone.domain.Money;
@@ -134,6 +138,21 @@ class PromoCodeTest {
 
         assertEquals(Optional.of("WELCOME10"), cheapCart.getAppliedPromoCode());
         assertMoney("300", cheapCart.getDiscountAmount());
+    }
+
+    // FIX-12: раньше публичный applyDiscount(Discount) позволял
+    // любому коду, кроме консоли, задать произвольную скидку.
+    // Теперь скидку можно получить только через промокод.
+    @Test
+    void cartServiceHasNoPublicMethodAcceptingArbitraryDiscount() {
+
+        List<String> methods = Arrays.stream(CartService.class.getMethods())
+                .filter(method -> Arrays.asList(method.getParameterTypes())
+                        .contains(Discount.class))
+                .map(Method::getName)
+                .toList();
+
+        assertEquals(List.of(), methods);
     }
 
     @Test

@@ -202,12 +202,7 @@ class ExtensionPointTest {
 
         cartService.addCourse(createSpeakingCourse());
 
-        cartService.applyDiscount(
-                new Discount(
-                        DiscountType.PERCENTAGE,
-                        Money.of(10)
-                )
-        );
+        cartService.applyPromoCode("WELCOME10");
 
         assertMoney(
                 "31500.0",

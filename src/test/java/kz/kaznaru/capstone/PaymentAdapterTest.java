@@ -309,12 +309,7 @@ class PaymentAdapterTest {
 
         service.addCourse(createCourse());
 
-        service.applyDiscount(
-                new Discount(
-                        DiscountType.PERCENTAGE,
-                        Money.of(10)
-                )
-        );
+        service.applyPromoCode("WELCOME10");
 
         service.applyGiftCertificate("GIFT5000");
 
@@ -339,12 +334,7 @@ class PaymentAdapterTest {
 
         service.addCourse(createCourse());
 
-        service.applyDiscount(
-                new Discount(
-                        DiscountType.PERCENTAGE,
-                        Money.of(10)
-                )
-        );
+        service.applyPromoCode("WELCOME10");
 
         service.applyGiftCertificate("GIFT5000");
 
