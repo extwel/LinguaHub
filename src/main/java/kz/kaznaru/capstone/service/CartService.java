@@ -122,9 +122,21 @@ public class CartService {
             appliedCertificate = null;
             discount = null;
             appliedPromoCode = null;
+        } else if (removed && fixedDiscountExceedsCart()) {
+            // FIX-13: после удаления курса фиксированная скидка
+            // стала больше суммы корзины. Такой промокод нельзя
+            // было бы применить заново, поэтому он сбрасывается.
+            discount = null;
+            appliedPromoCode = null;
         }
 
         return removed;
+    }
+
+    private boolean fixedDiscountExceedsCart() {
+        return discount != null
+                && discount.getType() == DiscountType.FIXED
+                && discount.getValue().compareTo(cart.getTotalPrice()) > 0;
     }
 
     // FIX-12: метод закрыт. Раньше он был публичным, и любой код,

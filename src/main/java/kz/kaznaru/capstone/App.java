@@ -389,6 +389,9 @@ public class App {
                             long courseId =
                                     Long.parseLong(readLine(scanner));
 
+                            Optional<String> promoBefore =
+                                    cartService.getAppliedPromoCode();
+
                             boolean removed =
                                     cartHistory.execute(
                                             new RemoveCourseCommand(cartService, courseId));
@@ -397,6 +400,14 @@ public class App {
 
                                 System.out.println(
                                         "Курс успешно удалён из корзины!");
+
+                                // FIX-09, FIX-13: сообщаем, что промокод сброшен
+                                if (promoBefore.isPresent()
+                                        && cartService.getAppliedPromoCode().isEmpty()) {
+                                    System.out.println(
+                                            "Промокод " + promoBefore.get()
+                                                    + " отменён: он не подходит к новой сумме корзины.");
+                                }
 
                                 System.out.println(
                                         "Итого: "
