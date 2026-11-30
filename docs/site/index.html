@@ -610,10 +610,26 @@ const C=[
  {id:4,t:'IELTS Preparation',lang:'English',lv:'Advanced',p:60000,h:80,av:0,lm:'bigben',d:'Подготовка к международному экзамену IELTS.'},
  {id:5,t:'English Speaking B1',lang:'English',lv:'Intermediate',p:35000,h:50,av:1,lm:'liberty',d:'Курс разговорного английского языка.'},
  {id:6,t:'French A1',lang:'French',lv:'Beginner',p:32000,h:45,av:1,lm:'eiffel',d:'Начальный курс французского языка.',nw:1},
- {id:7,t:'Japanese A1',lang:'Japanese',lv:'Beginner',p:40000,h:50,av:1,lm:'fuji',d:'Начальный курс японского языка: кана и первые фразы.',nw:1}
+ {id:7,t:'Japanese A1',lang:'Japanese',lv:'Beginner',p:40000,h:50,av:1,lm:'fuji',d:'Начальный курс японского языка: кана и первые фразы.',nw:1},
+ {id:8,t:'English A2',lang:'English',lv:'Elementary',p:30000,h:50,av:1,lm:'liberty',d:'Английский для уверенного общения в повседневных ситуациях.'},
+ {id:9,t:'English C1',lang:'English',lv:'Advanced',p:52000,h:70,av:1,lm:'bigben',d:'Свободный английский: академические тексты, дискуссии и презентации.'},
+ {id:10,t:'German A2',lang:'German',lv:'Elementary',p:33000,h:50,av:1,lm:'cologne',d:'Немецкий для бытовых ситуаций: покупки, транспорт, работа.'},
+ {id:11,t:'German B1',lang:'German',lv:'Intermediate',p:37000,h:55,av:1,lm:'cologne',d:'Самостоятельный немецкий: письма, рассказы и обсуждение планов.'},
+ {id:12,t:'German B2',lang:'German',lv:'Upper-Intermediate',p:42000,h:60,av:1,lm:'cologne',d:'Немецкий для учёбы и работы: аргументация и деловая переписка.'},
+ {id:13,t:'German C1',lang:'German',lv:'Advanced',p:48000,h:70,av:1,lm:'cologne',d:'Свободный немецкий: сложные тексты, доклады и переговоры.'},
+ {id:14,t:'French A2',lang:'French',lv:'Elementary',p:35000,h:50,av:1,lm:'eiffel',d:'Французский для поездок и повседневного общения.'},
+ {id:15,t:'French B1',lang:'French',lv:'Intermediate',p:39000,h:55,av:1,lm:'eiffel',d:'Самостоятельный французский: рассказы, мнения и письма.'},
+ {id:16,t:'French B2',lang:'French',lv:'Upper-Intermediate',p:44000,h:60,av:1,lm:'eiffel',d:'Французский для учёбы и работы: дискуссии и эссе.'},
+ {id:17,t:'French C1',lang:'French',lv:'Advanced',p:50000,h:70,av:1,lm:'eiffel',d:'Свободный французский: литература, пресса и публичные выступления.'},
+ {id:18,t:'Japanese A2',lang:'Japanese',lv:'Elementary',p:44000,h:60,av:1,lm:'fuji',d:'Японский для повседневных ситуаций: базовые кандзи и вежливая речь.'},
+ {id:19,t:'Japanese B1',lang:'Japanese',lv:'Intermediate',p:49000,h:65,av:1,lm:'fuji',d:'Самостоятельный японский: чтение несложных текстов и беседа.'},
+ {id:20,t:'Japanese B2',lang:'Japanese',lv:'Upper-Intermediate',p:55000,h:70,av:1,lm:'fuji',d:'Японский для учёбы и работы: кэйго и деловая переписка.'},
+ {id:21,t:'Japanese C1',lang:'Japanese',lv:'Advanced',p:62000,h:80,av:1,lm:'fuji',d:'Свободный японский: пресса, доклады и сложные кандзи.'}
 ];
 const LNAME={English:'Английский',German:'Немецкий',French:'Французский',Japanese:'Японский'};
-const LVORD=['Beginner','Intermediate','Upper-Intermediate','Advanced'];
+const LVORD=['Beginner','Elementary','Intermediate','Upper-Intermediate','Advanced'];
+const CEFR={Beginner:'A1',Elementary:'A2',Intermediate:'B1','Upper-Intermediate':'B2',Advanced:'C1'};
+const lvl=l=>CEFR[l]?`${CEFR[l]} · ${l}`:l;
 const LANGLM={English:'liberty',German:'cologne',French:'eiffel',Japanese:'fuji'};
 const PROMO={WELCOME10:['p',10],STUDENT15:['p',15],SAVE5000:['f',5000]};
 const GIFT={GIFT5000:5000,GIFT10000:10000,GIFT50000:50000,USED1000:1000};
@@ -695,13 +711,13 @@ function vHome(){const v=$('[data-v=home]'),levels=LVORD.filter(l=>C.some(c=>c.l
  v.innerHTML=`<div class="wrap hero">
   <div><h1 class="display grad">Ваш следующий язык уже объявлен на&nbsp;посадку</h1>
   <p class="lead">Курсы английского, немецкого, французского и японского. В каждом курсе пять уроков, оплата в тенге, а после последнего урока — сертификат.</p>
-  <form class="search glass" id="sf" aria-label="Подбор курса"><div class="field"><label for="sl">Язык</label><select class="input" id="sl"><option value="">Любой</option>${Object.keys(LNAME).map(l=>`<option value="${l}">${LNAME[l]}</option>`).join('')}</select></div><div class="field"><label for="sv">Уровень</label><select class="input" id="sv"><option value="">Любой</option>${levels.map(l=>`<option>${l}</option>`).join('')}</select></div><button class="btn btn-primary" type="submit">${I.search}Найти курс</button></form></div>
+  <form class="search glass" id="sf" aria-label="Подбор курса"><div class="field"><label for="sl">Язык</label><select class="input" id="sl"><option value="">Любой</option>${Object.keys(LNAME).map(l=>`<option value="${l}">${LNAME[l]}</option>`).join('')}</select></div><div class="field"><label for="sv">Уровень</label><select class="input" id="sv"><option value="">Любой</option>${levels.map(l=>`<option value="${l}">${lvl(l)}</option>`).join('')}</select></div><button class="btn btn-primary" type="submit">${I.search}Найти курс</button></form></div>
   <aside class="widget glass spot" aria-label="Направления школы">
    <div class="w-top"><span class="chipl"><i></i><span id="gl"></span></span><span class="w-code" id="gc" translate="no"></span></div>
    <div class="greet">${fl('',9)}</div>
    <div class="w-place"><b id="gp"></b><span id="gw"></span></div>
    <div class="gates" role="group" aria-label="Выбрать направление"><span class="lens" aria-hidden="true"></span><button type="button" class="hp" id="hp" aria-label="Остановить смену направлений">${I.pause}</button>${HORD.map((k,i)=>`<button type="button" data-g="${i}" aria-pressed="false" aria-label="${SC[k].lang}: ${SC[k].n}, ${SC[k].city}"><b translate="no">${SC[k].code}</b><small>${SC[k].city}</small></button>`).join('')}</div></aside></div>
- <div class="wrap sec"><div class="sec-head"><div><h2 class="h2">Отправления</h2><p>Нажмите на строку, чтобы открыть программу курса.</p></div><a class="btn btn-glass" href="#catalog">Фильтры по языку и уровню</a></div>${board(C,'Табло курсов','hb')}</div>
+ <div class="wrap sec"><div class="sec-head"><div><h2 class="h2">Отправления</h2><p>Стартовые курсы A1. Уровни A2, B1, B2 и C1 по каждому языку — в каталоге.</p></div><a class="btn btn-glass" href="#catalog">Все уровни A1–C1</a></div>${board(C.filter(c=>c.lv==='Beginner'),'Табло курсов','hb')}</div>
  <div class="wrap sec"><h2 class="h2" style="margin-bottom:var(--s5)">Как проходит обучение</h2><ol class="steps glass">
   <li><b>Выберите курс</b><p>Язык, уровень и направление видны на табло. В каждом курсе пять уроков.</p></li>
   <li><b>Оформите заказ</b><p>В корзине работают промокоды <code>WELCOME10</code>, <code>STUDENT15</code>, <code>SAVE5000</code> и подарочные сертификаты. Оплата симулируется.</p></li>
@@ -732,7 +748,7 @@ function vCatalog(){const v=$('[data-v=catalog]'),levels=LVORD.filter(l=>C.some(
  v.innerHTML=`<div class="wrap page"><div class="phead"><div><h1 class="h1 grad">Каталог курсов</h1><p class="sub" id="cnt" aria-live="polite"></p></div>
   <div class="filters"><div class="seg glass" role="group" aria-label="Язык курса"><span class="lens" aria-hidden="true"></span>${langs.map(l=>`<button type="button" data-l="${l}" aria-pressed="${filt.lang===l}">${l?LNAME[l]:'Все'}</button>`).join('')}</div>
   <div class="field seg-field"><label for="flg">Язык</label><select class="input" id="flg">${langs.map(l=>`<option value="${l}"${filt.lang===l?' selected':''}>${l?LNAME[l]:'Все языки'}</option>`).join('')}</select></div>
-  <div class="field"><label for="flv">Уровень</label><select class="input" id="flv"><option value="">Любой</option>${levels.map(l=>`<option${filt.lv===l?' selected':''}>${l}</option>`).join('')}</select></div></div></div>
+  <div class="field"><label for="flv">Уровень</label><select class="input" id="flv"><option value="">Любой</option>${levels.map(l=>`<option value="${l}"${filt.lv===l?' selected':''}>${lvl(l)}</option>`).join('')}</select></div></div></div>
   <div id="cbody"></div>
   <ul class="legend" aria-label="Статусы на табло"><li><i style="--d:var(--ok)"></i>Открыт: можно купить</li><li><i style="--d:var(--a1)"></i>В корзине</li><li><i style="--d:var(--own)"></i>Куплен: доступен в «Моих курсах»</li><li><i style="--d:var(--bad)"></i>Закрыт: набор не идёт</li></ul></div>`;
  const seg=$('.seg',v),ind=$('.lens',seg);
@@ -749,7 +765,7 @@ function vCourse(id){const c=byId(id),v=$('[data-v=course]');if(!c){location.has
  v.innerHTML=`<div class="wrap page"><a class="back" href="#catalog">${I.back}Каталог</a><div class="course"><div class="glass cpanel spot">
   <h1 class="h1 grad">${c.t}</h1>${routeBlock(k)}
   <p class="desc">${c.d}</p>
-  <dl class="facts"><div><dt>Язык</dt><dd>${LNAME[c.lang]}</dd></div><div><dt>Уровень</dt><dd>${c.lv}</dd></div><div><dt>Объём</dt><dd>${c.h} часов</dd></div><div><dt>Стоимость</dt><dd>${money(c.p)}</dd></div></dl>
+  <dl class="facts"><div><dt>Язык</dt><dd>${LNAME[c.lang]}</dd></div><div><dt>Уровень</dt><dd>${lvl(c.lv)}</dd></div><div><dt>Объём</dt><dd>${c.h} часов</dd></div><div><dt>Стоимость</dt><dd>${money(c.p)}</dd></div></dl>
   <h2 class="h2">Программа курса</h2>
   <ol class="lessons">${LESS.map((l,i)=>`<li class="${p&&p.done.includes(i+1)?'done':''}"><span class="ln-n">${i+1}</span><span>${l}</span><span class="ldone">${I.check}Пройден</span></li>`).join('')}</ol>
   <div class="acts">${b?`<a class="btn btn-primary" href="#learn-${id}">Перейти к обучению</a>`:inCart?`<a class="btn btn-primary" href="#cart">${I.bag}Перейти в корзину</a>`:c.av?`<button class="btn btn-primary" id="add">${I.plus}Добавить в корзину</button>`:`<button class="btn btn-glass" disabled>${I.lock}Недоступен для покупки</button>`}</div>
@@ -858,7 +874,7 @@ function drawCert(cv,c,r,name,img){const x=cv.getContext('2d'),W=cv.width,H=cv.h
  x.textAlign='right';x.fillText(S.code,L+1000,ry0);const bw=x.measureText(S.code).width;x.textAlign='left';
  x.strokeStyle=INK;x.lineWidth=4;x.setLineDash([16,14]);x.beginPath();x.moveTo(L+aw+36,ry0-26);x.lineTo(L+1000-bw-36,ry0-26);x.stroke();x.setLineDash([]);
  x.fillStyle=MUT;x.font=`400 28px ${SANS}`;x.fillText('Алматы',L,ry0+48);x.textAlign='right';x.fillText(S.city,L+1000,ry0+48);x.textAlign='left';
- const cols=[['Язык',LNAME[c.lang]],['Уровень',c.lv],['Объём',c.h+' часов, 5 уроков']];
+ const cols=[['Язык',LNAME[c.lang]],['Уровень',lvl(c.lv)],['Объём',c.h+' часов, 5 уроков']];
  cols.forEach(([kk,vv],i)=>{const X=L+[0,320,640][i];x.fillStyle=MUT;x.font=`400 28px ${SANS}`;x.fillText(kk,X,1340);x.fillStyle=INK;fitFont(x,vv,s=>`700 ${s}px ${SANS}`,40,i===2?400:300);x.fillText(vv,X,1392)});
  x.fillStyle='#E6E2F2';x.fillRect(L,1436,1340,2);
  x.fillStyle=MUT;x.font=`400 28px ${SANS}`;x.fillText('Дата выдачи',L,1500);x.fillText('Номер',L+520,1500);

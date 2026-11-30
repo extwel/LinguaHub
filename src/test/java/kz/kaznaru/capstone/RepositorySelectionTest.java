@@ -20,12 +20,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import kz.kaznaru.capstone.domain.CefrLevel;
 import kz.kaznaru.capstone.domain.Course;
 import kz.kaznaru.capstone.domain.CourseRepository;
 import kz.kaznaru.capstone.domain.LanguageCourseFactory;
 
 import kz.kaznaru.capstone.infra.InMemoryCourseRepository;
 import kz.kaznaru.capstone.infra.FileCourseRepository;
+import kz.kaznaru.capstone.service.CourseService;
 
 class RepositorySelectionTest {
 
@@ -191,7 +193,7 @@ class RepositorySelectionTest {
         List<Course> courses =
                 repository.findAll();
 
-        assertEquals(7, courses.size());
+        assertEquals(21, courses.size());
 
         assertEquals(
                 "English A1",
@@ -209,7 +211,7 @@ class RepositorySelectionTest {
 
         App.seedCoursesIfEmpty(repository);
 
-        assertEquals(7, repository.findAll().size());
+        assertEquals(21, repository.findAll().size());
     }
 
     // 9a. Курсы французского и японского языков
@@ -239,6 +241,59 @@ class RepositorySelectionTest {
         assertEquals("Beginner", japanese.getLevel());
         assertMoney("40000", japanese.getPrice());
         assertTrue(japanese.isAvailable());
+    }
+
+    // 9c. FEATURE: у каждого языка есть доступный курс каждого уровня A1–C1
+
+    @Test
+    void shouldSeedFullCefrLineForEveryLanguage() {
+
+        CourseRepository repository =
+                App.createRepository(
+                        new String[]{"memory"}
+                );
+
+        App.seedCoursesIfEmpty(repository);
+
+        CourseService courseService = new CourseService(repository);
+
+        for (String language : List.of("English", "German", "French", "Japanese")) {
+            for (CefrLevel level : CefrLevel.values()) {
+
+                boolean available = courseService
+                        .findCoursesByLanguageAndLevel(language, level.name())
+                        .stream()
+                        .anyMatch(Course::isAvailable);
+
+                assertTrue(available, language + " " + level);
+            }
+        }
+
+        Course germanB2 = repository.findById(12).orElseThrow();
+
+        assertEquals("German B2", germanB2.getTitle());
+        assertEquals("Upper-Intermediate", germanB2.getLevel());
+        assertMoney("42000", germanB2.getPrice());
+    }
+
+    @Test
+    void shouldFindAndBuyCourseByCefrCodeInConsole() {
+
+        String result = runApplication(
+                new String[]{"memory"},
+                String.join("\n",
+                        "Japanese", "c1",
+                        "1", "21",
+                        "7", "1",
+                        "0"
+                ) + "\n"
+        );
+
+        assertTrue(result.contains("Japanese C1"), result);
+        assertTrue(result.contains("Уровень: Advanced (C1)"), result);
+        assertTrue(result.contains("Покупка успешно подтверждена"), result);
+        assertFalse(result.contains("Курсы по заданным параметрам не найдены"), result);
+        assertFalse(result.contains("Ошибка:"), result);
     }
 
     // 9b. Новые курсы находятся поиском и покупаются через консоль
@@ -332,7 +387,7 @@ class RepositorySelectionTest {
         assertTrue(Files.exists(file));
 
         assertEquals(
-                7,
+                21,
                 firstRepository.findAll().size()
         );
 
@@ -340,14 +395,14 @@ class RepositorySelectionTest {
                 App.createRepository(args);
 
         assertEquals(
-                7,
+                21,
                 secondRepository.findAll().size()
         );
 
         App.seedCoursesIfEmpty(secondRepository);
 
         assertEquals(
-                7,
+                21,
                 secondRepository.findAll().size()
         );
 
@@ -415,7 +470,7 @@ class RepositorySelectionTest {
         CourseRepository reopened =
                 App.createRepository(args);
 
-        assertEquals(7, reopened.findAll().size());
+        assertEquals(21, reopened.findAll().size());
     }
 
     // Полный пользовательский сценарий

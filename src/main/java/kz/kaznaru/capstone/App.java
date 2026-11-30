@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Scanner;
 
 import kz.kaznaru.capstone.domain.Cart;
+import kz.kaznaru.capstone.domain.CefrLevel;
 import kz.kaznaru.capstone.domain.Order;
 import kz.kaznaru.capstone.domain.CompletionCertificate;
 import kz.kaznaru.capstone.domain.Course;
@@ -165,6 +166,57 @@ public class App {
                 "Начальный курс японского языка: кана и первые фразы.",
                 true
         ));
+
+        // FEATURE: полная линейка уровней A1–C1 для каждого языка
+        // (Factory Method: новые курсы создаёт та же LanguageCourseFactory)
+        saveLanguageCourse(repository, languageFactory, 8, "English", CefrLevel.A2,
+                30000, 50, "Английский для уверенного общения в повседневных ситуациях.");
+        saveLanguageCourse(repository, languageFactory, 9, "English", CefrLevel.C1,
+                52000, 70, "Свободный английский: академические тексты, дискуссии и презентации.");
+
+        saveLanguageCourse(repository, languageFactory, 10, "German", CefrLevel.A2,
+                33000, 50, "Немецкий для бытовых ситуаций: покупки, транспорт, работа.");
+        saveLanguageCourse(repository, languageFactory, 11, "German", CefrLevel.B1,
+                37000, 55, "Самостоятельный немецкий: письма, рассказы и обсуждение планов.");
+        saveLanguageCourse(repository, languageFactory, 12, "German", CefrLevel.B2,
+                42000, 60, "Немецкий для учёбы и работы: аргументация и деловая переписка.");
+        saveLanguageCourse(repository, languageFactory, 13, "German", CefrLevel.C1,
+                48000, 70, "Свободный немецкий: сложные тексты, доклады и переговоры.");
+
+        saveLanguageCourse(repository, languageFactory, 14, "French", CefrLevel.A2,
+                35000, 50, "Французский для поездок и повседневного общения.");
+        saveLanguageCourse(repository, languageFactory, 15, "French", CefrLevel.B1,
+                39000, 55, "Самостоятельный французский: рассказы, мнения и письма.");
+        saveLanguageCourse(repository, languageFactory, 16, "French", CefrLevel.B2,
+                44000, 60, "Французский для учёбы и работы: дискуссии и эссе.");
+        saveLanguageCourse(repository, languageFactory, 17, "French", CefrLevel.C1,
+                50000, 70, "Свободный французский: литература, пресса и публичные выступления.");
+
+        saveLanguageCourse(repository, languageFactory, 18, "Japanese", CefrLevel.A2,
+                44000, 60, "Японский для повседневных ситуаций: базовые кандзи и вежливая речь.");
+        saveLanguageCourse(repository, languageFactory, 19, "Japanese", CefrLevel.B1,
+                49000, 65, "Самостоятельный японский: чтение несложных текстов и беседа.");
+        saveLanguageCourse(repository, languageFactory, 20, "Japanese", CefrLevel.B2,
+                55000, 70, "Японский для учёбы и работы: кэйго и деловая переписка.");
+        saveLanguageCourse(repository, languageFactory, 21, "Japanese", CefrLevel.C1,
+                62000, 80, "Свободный японский: пресса, доклады и сложные кандзи.");
+    }
+
+    // Название курса строится из языка и кода уровня: «German B1»
+    private static void saveLanguageCourse(
+            CourseRepository repository,
+            CourseFactory factory,
+            long id,
+            String language,
+            CefrLevel level,
+            long price,
+            int durationHours,
+            String description) {
+
+        repository.save(factory.createCourse(
+                id, language + " " + level.name(), language, level.getLevelName(),
+                Money.of(price), durationHours, description, true
+        ));
     }
 
     // FIX-07: ввод закончился (Ctrl+Z / Ctrl+D или конец входного потока)
@@ -256,10 +308,10 @@ public class App {
 
             System.out.println("\n--- Поиск курса ---");
 
-            System.out.print("Введите язык курса: ");
+            System.out.print("Введите язык курса (English, German, French, Japanese): ");
             String language = readLine(scanner);
 
-            System.out.print("Введите уровень курса: ");
+            System.out.print("Введите уровень курса (A1, A2, B1, B2, C1): ");
             String level = readLine(scanner);
 
             catalogConsole.searchCourses(language, level);

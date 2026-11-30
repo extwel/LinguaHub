@@ -75,6 +75,39 @@ class CourseServiceTest {
         assertEquals("English A1", courses.get(0).getTitle());
     }
 
+    // FEATURE: уровень CEFR и его название взаимозаменяемы при поиске
+    @Test
+    void findsCourseByLevelNameWhenStoredAsCefrCode() {
+        var courses = courseService.findCoursesByLanguageAndLevel("English", "Beginner");
+
+        assertEquals(1, courses.size());
+        assertEquals("English A1", courses.get(0).getTitle());
+    }
+
+    @Test
+    void findsCourseByCefrCodeWhenStoredAsLevelName() {
+        repository.save(factory.createCourse(
+                3, "German A2", "German", "Elementary",
+                Money.of(33000), 50, "Немецкий для бытовых ситуаций", true));
+
+        var courses = courseService.findCoursesByLanguageAndLevel("German", "a2");
+
+        assertEquals(1, courses.size());
+        assertEquals("German A2", courses.get(0).getTitle());
+    }
+
+    @Test
+    void searchesUnknownLevelByExactName() {
+        repository.save(factory.createCourse(
+                4, "English C2", "English", "Proficiency",
+                Money.of(70000), 90, "Уровень выше C1", true));
+
+        assertEquals(1, courseService
+                .findCoursesByLanguageAndLevel("English", "proficiency").size());
+        assertEquals(0, courseService
+                .findCoursesByLanguageAndLevel("English", "C2").size());
+    }
+
     @Test
     void returnsEmptyListWhenNoCoursesMatch() {
         var courses = courseService.findCoursesByLanguageAndLevel("German", "Beginner");
