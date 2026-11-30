@@ -225,6 +225,64 @@ class PromoCodeTest {
         assertMoney("2500", cartService.getDiscountAmount());
     }
 
+    // FIX-13: дорогой + дешёвый курс -> SAVE5000 -> удалить дорогой.
+    // Раньше скидка 5000 оставалась и обнуляла курс за 3000.
+    @Test
+    void removingCourseResetsFixedPromoCodeLargerThanRemainingCart() {
+
+        cartService.addCourse(course(2, "3000"));
+        cartService.applyPromoCode("SAVE5000");
+
+        cartService.removeCourse(1);
+
+        assertNull(cartService.getDiscount());
+        assertTrue(cartService.getAppliedPromoCode().isEmpty());
+        assertMoney("0", cartService.getDiscountAmount());
+        assertMoney("3000", cartService.getFinalPrice());
+        assertMoney("3000", cartService.purchaseCourses());
+    }
+
+    @Test
+    void removingCourseKeepsFixedPromoCodeThatStillFitsCart() {
+
+        cartService.addCourse(course(2, "30000"));
+        cartService.applyPromoCode("SAVE5000");
+
+        cartService.removeCourse(2);
+
+        assertEquals(Optional.of("SAVE5000"), cartService.getAppliedPromoCode());
+        assertMoney("20000", cartService.getFinalPrice());
+    }
+
+    @Test
+    void removingCourseKeepsFixedPromoCodeEqualToRemainingCart() {
+
+        cartService.addCourse(course(2, "5000"));
+        cartService.applyPromoCode("SAVE5000");
+
+        cartService.removeCourse(1);
+
+        // Применить SAVE5000 к корзине на 5000 тоже можно
+        assertEquals(Optional.of("SAVE5000"), cartService.getAppliedPromoCode());
+        assertMoney("0", cartService.getFinalPrice());
+    }
+
+    @Test
+    void undoRemovingCourseRestoresResetFixedPromoCode() {
+
+        CartCommandHistory history = new CartCommandHistory();
+        cartService.addCourse(course(2, "3000"));
+        cartService.applyPromoCode("SAVE5000");
+
+        history.execute(new RemoveCourseCommand(cartService, 1));
+        assertTrue(cartService.getAppliedPromoCode().isEmpty());
+
+        history.undo();
+
+        assertEquals(Optional.of("SAVE5000"), cartService.getAppliedPromoCode());
+        assertMoney("23000", cartService.getFinalPrice());
+    }
+
     @Test
     void undoRemovingLastCourseRestoresPromoCode() {
 

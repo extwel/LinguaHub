@@ -432,6 +432,26 @@ class AppTest {
                 "Скидка отменена."), result);
     }
 
+    // FIX-09, FIX-13: консоль сообщает о сброшенном промокоде
+    @Test
+    void shouldReportPromoCodeResetAfterRemovingCourse() throws Exception {
+
+        String result = runApplication(new String[0], String.join("\n",
+                "English", "Beginner",
+                "1", "1",
+                "1", "2",
+                "4", "WELCOME10",
+                "3", "2",
+                "3", "1",
+                "0"
+        ) + "\n");
+
+        // После удаления одного из двух курсов промокод остаётся
+        assertEquals(1, countOccurrences(result,
+                "Промокод WELCOME10 отменён: он не подходит к новой сумме корзины."),
+                result);
+    }
+
     // FIX-07: ошибка записи файла данных при запуске
     @Test
     void shouldReportUnwritableDataFile(@TempDir Path tempDir) throws Exception {
