@@ -129,7 +129,7 @@ German, French, Japanese — есть курсы всех уровней от A1
 При повторном запуске каталог загружается из CSV-файла.
 Существующие данные не перезаписываются.
 
-Каталог с уровнями A1–C1 (21 курс) появился после v1.0.3.
+Каталог с уровнями A1–C1 (21 курс) появился в v1.0.4.
 Файл, созданный более ранней версией, содержит прежние 7 курсов
 и не дополняется автоматически. Чтобы получить новый каталог,
 удалите `data/courses.csv` (или свой файл данных) перед запуском:
@@ -1625,33 +1625,33 @@ JaCoCo используется для анализа
 
 Минимальный порог покрытия строк — 60%.
 
-Фактическое покрытие релиза v1.0.3
+Фактическое покрытие релиза v1.0.4
 (`mvn clean verify`, отчёт `target/site/jacoco/index.html`):
 
 | Counter      | Covered / Total | Coverage |
 | ------------ | --------------: | -------: |
-| Lines        |     1178 / 1233 |   95.54% |
-| Instructions |     4383 / 4574 |   95.82% |
-| Branches     |       412 / 466 |   88.41% |
-| Methods      |       246 / 249 |   98.80% |
-| Classes      |         47 / 47 |  100.00% |
+| Lines        |     1248 / 1303 |   95.78% |
+| Instructions |     4781 / 4973 |   96.14% |
+| Branches     |       448 / 504 |   88.89% |
+| Methods      |       262 / 265 |   98.87% |
+| Classes      |         48 / 48 |  100.00% |
 
 ### Test results
 
-Результаты релиза v1.0.3:
+Результаты релиза v1.0.4:
 
 | Metric                           | Result |
 | -------------------------------- | -----: |
-| Tests                            |    303 |
+| Tests                            |    328 |
 | Failures                         |      0 |
 | Errors                           |      0 |
 | Skipped                          |      0 |
 | Architecture tests               |    3/3 |
-| AppTest                          |    11/11 |
-| CourseRepositoryTest             |    9/9 |
-| FileCourseRepositoryContractTest |    9/9 |
+| AppTest                          |    12/12 |
+| CourseRepositoryTest             |  10/10 |
+| FileCourseRepositoryContractTest |  10/10 |
 | FileCourseRepositoryTest         |  24/24 |
-| RepositorySelectionTest          |  15/15 |
+| RepositorySelectionTest          |  17/17 |
 | CourseFactoryTest                |    8/8 |
 | DiscountStrategyTest             |    6/6 |
 | EnrollmentObserverTest           |    7/7 |
@@ -1661,17 +1661,19 @@ JaCoCo используется для анализа
 | CourseAccessProxyTest            |  17/17 |
 | ProxyStateCombinationTest        |    5/5 |
 | ExtensionPointTest               |  10/10 |
-| OrderBuilderTest                 |  13/13 |
+| OrderBuilderTest                 |  14/14 |
 | CartCommandTest                  |  12/12 |
-| PromoCodeTest                    |  13/13 |
+| PromoCodeTest                    |  21/21 |
 | MoneyTest                        |    9/9 |
-| GiftCertificateTest              |  23/23 |
-| Analyzed classes                 |     47 |
+| GiftCertificateTest              |  27/27 |
+| CourseServiceTest                |  11/11 |
+| CefrLevelTest                    |    4/4 |
+| Analyzed classes                 |     48 |
 
 - Java release: 17.
 - JaCoCo coverage checks: passed.
 - Maven clean verify: BUILD SUCCESS.
-- Время сборки: 13.305 секунды.
+- Время сборки: 14.170 секунды.
 - CI (GitHub Actions) на main: success, включая Deliverables check.
 
 Результаты этапа M3 зафиксированы
@@ -1705,6 +1707,7 @@ JaCoCo используется для анализа
 - [v1.0.1 — Bug fixes](https://github.com/extwel/LinguaHub/releases/tag/v1.0.1)
 - [v1.0.2 — French и Japanese](https://github.com/extwel/LinguaHub/releases/tag/v1.0.2)
 - [v1.0.3 — Final audit fixes](https://github.com/extwel/LinguaHub/releases/tag/v1.0.3)
+- [v1.0.4 — Уровни A1–C1 и исправления расчётов](https://github.com/extwel/LinguaHub/releases/tag/v1.0.4)
 
 Версия v0.2 фиксирует состояние проекта
 до рефакторинга Pattern Audit.
@@ -1736,6 +1739,12 @@ JaCoCo используется для анализа
 загрузка CSV с меткой UTF-8 BOM, выдача сертификата
 без изменения состояния регистрации, русское имя
 в сертификате по умолчанию.
+
+Версия v1.0.4 — уровни A1–C1 для каждого языка (21 курс,
+поиск по коду CEFR) и исправления расчётов перед защитой
+(FIX-09 — FIX-14): сброс скидки при изменении корзины,
+остаток подарочного сертификата, save(null) в репозиториях,
+скидка только через промокод, те же правила на сайте.
 
 
 ## M3 — Advanced Patterns
@@ -1801,6 +1810,18 @@ JaCoCo используется для анализа
 Замечания о списании сертификата до покупки (FIX-01, PR #72),
 Adapter (M3-01, PR #65), количестве ADR, Reflection и тегах
 были выполнены ранее.
+
+### Исправления перед защитой (v1.0.4)
+
+| Task      | Замечание                                       | Решение                                            | Pull Request                                            |
+| --------- | ----------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------- |
+| FIX-09    | Скидка не сбрасывается при пустой корзине       | Промокод сбрасывается вместе с сертификатом        | [PR #123](https://github.com/extwel/LinguaHub/pull/123) |
+| FIX-10    | Сертификат списывается целиком                  | Остаток `GiftCertificate.redeem()`                 | [PR #124](https://github.com/extwel/LinguaHub/pull/124) |
+| FIX-11    | `save(null)` даёт NullPointerException          | IllegalArgumentException, контрактный тест         | [PR #125](https://github.com/extwel/LinguaHub/pull/125) |
+| FIX-12    | `applyDiscount` принимает любую скидку          | Метод закрыт, скидка только по промокоду           | [PR #126](https://github.com/extwel/LinguaHub/pull/126) |
+| FIX-13    | Фиксированная скидка больше суммы корзины       | Сброс промокода после удаления курса               | [PR #127](https://github.com/extwel/LinguaHub/pull/127) |
+| FEATURE   | Уровни только A1 у трёх языков                  | 21 курс A1–C1, enum CefrLevel                      | [PR #128](https://github.com/extwel/LinguaHub/pull/128) |
+| FIX-14    | Сайт не получил FIX-09, FIX-10, FIX-13          | Правила корзины сайта как в Java                   | [PR #129](https://github.com/extwel/LinguaHub/pull/129) |
 
 Результат:
 
