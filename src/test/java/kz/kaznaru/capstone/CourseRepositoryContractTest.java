@@ -261,4 +261,25 @@ public abstract class CourseRepositoryContractTest {
                 repository.findAvailableCourses().isEmpty()
         );
     }
+
+    // 10. FIX-11: save(null) — понятная ошибка вместо NullPointerException,
+    // данные репозитория не меняются
+
+    @Test
+    void rejectsNullCourseWithoutChangingData() {
+
+        repository.save(
+                createCourse(1, "English A1", true)
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.save(null)
+        );
+
+        assertEquals("Курс не может быть null", exception.getMessage());
+
+        assertEquals(1, repository.findAll().size());
+        assertTrue(repository.findById(1).isPresent());
+    }
 }
