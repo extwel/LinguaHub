@@ -115,9 +115,13 @@ public class CartService {
         boolean removed = cart.removeCourse(courseId);
 
         // FIX-01: если корзина опустела,
-        // отменяем применение сертификата без списания
+        // отменяем применение сертификата без списания.
+        // FIX-09: скидка по промокоду тоже сбрасывается,
+        // иначе SAVE5000 от дорогого курса обнулит дешёвый.
         if (removed && cart.getCourses().isEmpty()) {
             appliedCertificate = null;
+            discount = null;
+            appliedPromoCode = null;
         }
 
         return removed;
