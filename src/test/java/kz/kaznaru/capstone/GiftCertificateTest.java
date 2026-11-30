@@ -91,6 +91,82 @@ class GiftCertificateTest {
         assertTrue(certificate.isUsed());
     }
 
+    // FIX-10: частичный зачёт уменьшает остаток, а не гасит сертификат
+    @Test
+    void shouldRedeemOnlyPartOfBalance() {
+
+        GiftCertificate certificate =
+                new GiftCertificate("TEST10000", Money.of(10000));
+
+        assertMoney("10000.0", certificate.getBalance());
+
+        certificate.redeem(Money.of(6000));
+
+        assertFalse(certificate.isUsed());
+        assertMoney("4000.0", certificate.getBalance());
+        assertMoney("10000.0", certificate.getAmount());
+
+        certificate.redeem(Money.of(4000));
+
+        assertTrue(certificate.isUsed());
+        assertMoney("0.0", certificate.getBalance());
+
+        assertThrows(IllegalStateException.class,
+                () -> certificate.redeem(Money.of(1)));
+    }
+
+    @Test
+    void shouldRejectInvalidRedeemAmountAndKeepBalance() {
+
+        GiftCertificate certificate =
+                new GiftCertificate("TEST1000", Money.of(1000));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> certificate.redeem(null));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> certificate.redeem(Money.ZERO));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> certificate.redeem(Money.of(-100)));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> certificate.redeem(Money.of("1000.01")));
+
+        assertMoney("1000.0", certificate.getBalance());
+        assertFalse(certificate.isUsed());
+    }
+
+    @Test
+    void shouldUseWholeRemainingBalance() {
+
+        GiftCertificate certificate =
+                new GiftCertificate("TEST1000", Money.of(1000));
+
+        certificate.redeem(Money.of(300));
+        certificate.use();
+
+        assertTrue(certificate.isUsed());
+        assertMoney("0.0", certificate.getBalance());
+    }
+
+    @Test
+    void shouldNotRedeemCertificateWhenPaymentIsRejected() {
+
+        CartService failingService = new CartService(
+                new Cart(), amount -> false);
+
+        failingService.addCourse(createSecondCourse());
+        failingService.applyGiftCertificate("GIFT10000");
+
+        assertThrows(IllegalArgumentException.class,
+                failingService::purchaseCourses);
+
+        // Сертификат по-прежнему покрывает полный номинал
+        assertMoney("10000.0",
+                failingService.getGiftCertificateAmount());
+    }
+
     @Test
     void shouldApplyValidCertificate() {
 
@@ -362,8 +438,11 @@ class GiftCertificateTest {
         );
     }
 
+    // FIX-10: сертификат 50000 на заказ 25000 списывается
+    // только на 25000, остаток можно потратить на следующий заказ.
+    // Раньше сертификат после такой покупки считался использованным целиком.
     @Test
-    void shouldConsumeCertificateForZeroPricePurchase() {
+    void shouldKeepCertificateRemainderAfterZeroPricePurchase() {
 
         cartService.applyGiftCertificate("GIFT50000");
 
@@ -374,7 +453,22 @@ class GiftCertificateTest {
 
         cartService.addCourse(createSecondCourse());
 
-        // FIX-03 (B6): списанный сертификат — ошибка состояния
+        assertDoesNotThrow(
+                () -> cartService.applyGiftCertificate("GIFT50000")
+        );
+
+        assertMoney("25000.0",
+                cartService.getGiftCertificateAmount());
+
+        assertMoney("20000.0",
+                cartService.purchaseCourses());
+
+        cartService.addCourse(new LanguageCourse(
+                3, "English C1", "English", "Advanced",
+                Money.of(30000), 60, "English course", true
+        ));
+
+        // FIX-03 (B6): полностью списанный сертификат — ошибка состояния
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
                 () -> cartService.applyGiftCertificate("GIFT50000")
