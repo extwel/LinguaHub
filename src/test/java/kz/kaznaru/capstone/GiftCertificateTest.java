@@ -11,8 +11,6 @@ import org.junit.jupiter.api.Test;
 
 import kz.kaznaru.capstone.domain.Cart;
 import kz.kaznaru.capstone.domain.Course;
-import kz.kaznaru.capstone.domain.Discount;
-import kz.kaznaru.capstone.domain.DiscountType;
 import kz.kaznaru.capstone.domain.GiftCertificate;
 import kz.kaznaru.capstone.domain.LanguageCourse;
 import kz.kaznaru.capstone.domain.PaymentAdapter;
@@ -170,8 +168,7 @@ class GiftCertificateTest {
     @Test
     void shouldWorkTogetherWithDiscount() {
 
-        cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, Money.of(10)));
+        cartService.applyPromoCode("WELCOME10");
 
         cartService.applyGiftCertificate("GIFT5000");
 
@@ -216,8 +213,7 @@ class GiftCertificateTest {
     @Test
     void shouldRecalculatePriceAfterDiscountRemoval() {
 
-        cartService.applyDiscount(
-                new Discount(DiscountType.FIXED, Money.of(5000)));
+        cartService.applyPromoCode("SAVE5000");
 
         cartService.applyGiftCertificate("GIFT5000");
 
@@ -242,8 +238,7 @@ class GiftCertificateTest {
     @Test
     void shouldLimitFixedDiscountAfterCourseRemoval() {
 
-        cartService.applyDiscount(
-                new Discount(DiscountType.FIXED, Money.of(5000)));
+        cartService.applyPromoCode("SAVE5000");
 
         cartService.removeCourse(1);
 
@@ -387,14 +382,18 @@ class GiftCertificateTest {
     @Test
     void shouldNotConsumeCertificateWhenDiscountCoversOrder() {
 
+        // FIX-12: скидка только по промокоду, поэтому заказ
+        // полностью покрывается SAVE5000 на курс за 5000
+        cartService = new CartService(new Cart());
+
+        cartService.addCourse(new LanguageCourse(
+                1, "English Starter", "English", "Beginner",
+                Money.of(5000), 10, "English course", true
+        ));
+
         cartService.applyGiftCertificate("GIFT5000");
 
-        cartService.applyDiscount(
-                new Discount(
-                        DiscountType.PERCENTAGE,
-                        Money.of(100)
-                )
-        );
+        cartService.applyPromoCode("SAVE5000");
 
         assertMoney("0.0",
                 cartService.getGiftCertificateAmount());

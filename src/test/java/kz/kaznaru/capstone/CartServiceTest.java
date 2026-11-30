@@ -12,8 +12,6 @@ import org.junit.jupiter.api.Test;
 
 import kz.kaznaru.capstone.domain.Cart;
 import kz.kaznaru.capstone.domain.Course;
-import kz.kaznaru.capstone.domain.Discount;
-import kz.kaznaru.capstone.domain.DiscountType;
 import kz.kaznaru.capstone.domain.LanguageCourse;
 import kz.kaznaru.capstone.service.CartService;
 
@@ -97,9 +95,7 @@ class CartServiceTest {
 
         cartService.addCourse(course);
 
-        cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, Money.of(10))
-        );
+        cartService.applyPromoCode("WELCOME10");
 
         assertMoney("25000.0", cartService.getTotalPrice());
         assertMoney("2500.0", cartService.getDiscountAmount());
@@ -118,9 +114,7 @@ class CartServiceTest {
 
         cartService.addCourse(course);
 
-        cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, Money.of(10))
-        );
+        cartService.applyPromoCode("WELCOME10");
 
         cartService.applyGiftCertificate("GIFT5000");
 

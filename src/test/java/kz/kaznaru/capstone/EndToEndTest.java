@@ -17,8 +17,6 @@ import kz.kaznaru.capstone.domain.Order;
 import kz.kaznaru.capstone.domain.CompletionCertificate;
 import kz.kaznaru.capstone.domain.Course;
 import kz.kaznaru.capstone.domain.CourseProgress;
-import kz.kaznaru.capstone.domain.Discount;
-import kz.kaznaru.capstone.domain.DiscountType;
 import kz.kaznaru.capstone.domain.LanguageCourse;
 
 import kz.kaznaru.capstone.infra.InMemoryCourseRepository;
@@ -72,9 +70,7 @@ class EndToEndTest {
         assertMoney("25000.0", cartService.getTotalPrice());
 
         // 4. Применяем скидку 10% и сертификат GIFT5000
-        cartService.applyDiscount(
-                new Discount(DiscountType.PERCENTAGE, Money.of(10))
-        );
+        cartService.applyPromoCode("WELCOME10");
 
         cartService.applyGiftCertificate("GIFT5000");
 

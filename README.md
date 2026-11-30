@@ -379,7 +379,7 @@ classDiagram
         +addCourse(Course course) boolean
         +removeCourse(long courseId) boolean
         +applyPromoCode(String code) void
-        +applyDiscount(Discount discount) void
+        -applyDiscount(Discount discount) void
         +removeDiscount() void
         +getAppliedPromoCode() Optional~String~
         +applyGiftCertificate(String code) void
