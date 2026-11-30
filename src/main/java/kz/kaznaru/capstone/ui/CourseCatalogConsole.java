@@ -6,6 +6,7 @@ import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 
+import kz.kaznaru.capstone.domain.CefrLevel;
 import kz.kaznaru.capstone.domain.Course;
 import kz.kaznaru.capstone.service.CourseService;
 
@@ -24,6 +25,14 @@ public class CourseCatalogConsole {
         return PRICE_FORMAT.format(price) + " KZT";
     }
 
+    // FEATURE: рядом с названием уровня показываем код CEFR — «Elementary (A2)»
+    private String formatLevel(String level) {
+        return CefrLevel.find(level)
+                .filter(cefr -> !cefr.name().equalsIgnoreCase(level.trim()))
+                .map(cefr -> level + " (" + cefr.name() + ")")
+                .orElse(level);
+    }
+
     public void displayCatalog() {
         List<Course> courses = courseService.getAllCourses();
 
@@ -40,7 +49,7 @@ public class CourseCatalogConsole {
             System.out.println("\nID: " + course.getId());
             System.out.println("Название: " + course.getTitle());
             System.out.println("Язык: " + course.getLanguage());
-            System.out.println("Уровень: " + course.getLevel());
+            System.out.println("Уровень: " + formatLevel(course.getLevel()));
             System.out.println("Цена: " + formatPrice(course.getPrice()));
             System.out.println("Длительность: " + course.getDurationHours() + " часов");
             System.out.println("Статус: " + (course.isAvailable() ? "Доступен" : "Недоступен"));
@@ -55,7 +64,7 @@ public class CourseCatalogConsole {
         System.out.println("\n======= Информация о курсе =======");
         System.out.println("Название: " + course.getTitle());
         System.out.println("Язык: " + course.getLanguage());
-        System.out.println("Уровень: " + course.getLevel());
+        System.out.println("Уровень: " + formatLevel(course.getLevel()));
         System.out.println("Цена: " + formatPrice(course.getPrice()));
         System.out.println("Длительность: " + course.getDurationHours() + " часов");
         System.out.println("Описание: " + course.getDescription());
@@ -77,7 +86,7 @@ public class CourseCatalogConsole {
             System.out.println("\nID: " + course.getId());
             System.out.println("Название: " + course.getTitle());
             System.out.println("Язык: " + course.getLanguage());
-            System.out.println("Уровень: " + course.getLevel());
+            System.out.println("Уровень: " + formatLevel(course.getLevel()));
             System.out.println("Цена: " + formatPrice(course.getPrice()));
             System.out.println("Длительность: " + course.getDurationHours() + " часов");
             System.out.println("Статус: " + (course.isAvailable() ? "Доступен" : "Недоступен"));
