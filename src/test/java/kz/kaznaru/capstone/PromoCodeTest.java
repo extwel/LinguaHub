@@ -16,7 +16,9 @@ import kz.kaznaru.capstone.domain.Course;
 import kz.kaznaru.capstone.domain.DiscountType;
 import kz.kaznaru.capstone.domain.LanguageCourse;
 import kz.kaznaru.capstone.domain.Money;
+import kz.kaznaru.capstone.service.CartCommandHistory;
 import kz.kaznaru.capstone.service.CartService;
+import kz.kaznaru.capstone.service.RemoveCourseCommand;
 
 // FIX-05: скидка применяется только по промокоду
 class PromoCodeTest {
@@ -172,5 +174,50 @@ class PromoCodeTest {
         cartService.applyGiftCertificate("GIFT5000");
 
         assertMoney("15000", cartService.getFinalPrice());
+    }
+
+    // FIX-09: дорогой курс -> SAVE5000 -> удалить -> дешёвый курс.
+    // Раньше скидка оставалась и обнуляла заказ на дешёвый курс.
+    @Test
+    void emptyingCartResetsPromoCode() {
+
+        cartService.applyPromoCode("SAVE5000");
+        cartService.removeCourse(1);
+
+        assertNull(cartService.getDiscount());
+        assertTrue(cartService.getAppliedPromoCode().isEmpty());
+
+        cartService.addCourse(course(2, "3000"));
+
+        assertMoney("0", cartService.getDiscountAmount());
+        assertMoney("3000", cartService.getFinalPrice());
+        assertMoney("3000", cartService.purchaseCourses());
+    }
+
+    @Test
+    void removingOneOfSeveralCoursesKeepsPromoCode() {
+
+        cartService.addCourse(course(2, "30000"));
+        cartService.applyPromoCode("WELCOME10");
+
+        cartService.removeCourse(2);
+
+        assertEquals(Optional.of("WELCOME10"), cartService.getAppliedPromoCode());
+        assertMoney("2500", cartService.getDiscountAmount());
+    }
+
+    @Test
+    void undoRemovingLastCourseRestoresPromoCode() {
+
+        CartCommandHistory history = new CartCommandHistory();
+        cartService.applyPromoCode("SAVE5000");
+
+        history.execute(new RemoveCourseCommand(cartService, 1));
+        assertTrue(cartService.getAppliedPromoCode().isEmpty());
+
+        history.undo();
+
+        assertEquals(Optional.of("SAVE5000"), cartService.getAppliedPromoCode());
+        assertMoney("20000", cartService.getFinalPrice());
     }
 }
