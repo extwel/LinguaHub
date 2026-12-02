@@ -1,25 +1,28 @@
 /* Главная: призма, стена «DO IT», кольцо языков и лента возможностей — всё двигается мышью или пальцем */
 import { $, $$, esc, icon, RM, clamp, dayIndex, keyToDate, toast, rng, fmtDate } from '../util.js';
-import { LANGS, wordOfDay, langById, coursesOf, flag } from '../data.js';
+import { LANGS, wordOfDay, langById, coursesOf, flag, CITY_PHOTO } from '../data.js';
 import { t, nDays } from '../i18n.js';
 import * as st from '../store.js';
-import { mountPrism } from '../prism.js';
+import { mountStage } from '../stage.js';
 import { speak } from '../ai.js';
 import { app, scene, gate, celebrate } from '../app.js';
 
 /* Плита языка: родное название сверху, флаг по центру */
-/* Глянцевые 3D-фигуры на плите: тип, left %, top %, размер (% ширины плиты), наклон, задержка покачивания */
-const DECO = {
-  en: [['orb', 76, 6, 20, 0, 0], ['tor', 4, 64, 40, -24, 1.2], ['cube', 74, 80, 12, 20, 2.1]],
-  kk: [['tor', 60, -2, 38, 28, 0], ['orb', 2, 74, 24, 0, 1.4], ['orb', 82, 78, 10, 0, 2.6]],
-  ru: [['tor', 56, 66, 42, 14, .6], ['orb', 80, 10, 15, 0, 1.8], ['cube', 6, 80, 12, -16, 0]],
-  zh: [['orb', 68, 68, 26, 0, .4], ['tor', 2, 70, 36, -36, 1.6], ['cube', 82, 8, 12, 34, 2.4]],
-  ja: [['tor', 60, -2, 40, 20, 0], ['orb', 6, 74, 20, 0, 1.1], ['orb', 82, 80, 10, 0, 2.2]],
-};
-export const slab = (l, extra = '') => `<div class="slab ${extra}" style="--sc:${l.color};--sc2:${l.color2};--sink:${l.ink}">
-  <span class="deco" aria-hidden="true">${DECO[l.id].map(([k, x, y, s, r, d]) => `<i class="${k}" style="left:${x}%;top:${y}%;--s:${s};--r:${r}deg;--d:${d}s"></i>`).join('')}</span>
-  <span class="sname ${l.id === 'zh' || l.id === 'ja' ? 'cjk' : ''}">${esc(l.native)}</span>
-  <span class="flagbox">${flag(l.id)}</span></div>`;
+/* Плита языка — премиум-карта: тёмный металл, фото столицы в стеклянном окне, тиснение, флаг-«чип» */
+const CODE = { en: 'EN', kk: 'KZ', ru: 'RU', zh: 'ZH', ja: 'JA' };
+export const slab = (l, extra = '') => `<div class="slab ${extra}" style="--sc:${l.color};--sc2:${l.color2}">
+  <span class="city" aria-hidden="true"><img src="img/city-${l.id}.jpg" alt="" loading="lazy" decoding="async" draggable="false" style="object-position:${CITY_PHOTO[l.id].pos}"></span>
+  <span class="stop"><span class="sname ${l.id === 'zh' || l.id === 'ja' ? 'cjk' : ''}">${esc(l.native)}</span><svg class="slogo" aria-hidden="true"><use href="#logo"/></svg></span>
+  <span class="sbot"><span class="chipflag">${flag(l.id)}</span><span class="scode"><small>LANGUAGE PASS</small><b>${CODE[l.id]}</b></span></span></div>`;
+
+/* Блик и фото слегка смещаются за курсором на любой карте вне кольца (в кольце — от угла поворота) */
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('.slab');
+  if (!c || c.closest('.ring')) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty('--hx', ((e.clientX - r.left) / r.width).toFixed(3));
+  c.style.setProperty('--hy', ((e.clientY - r.top) / r.height).toFixed(3));
+}, { passive: true });
 
 export function wotdCard() {
   const day = st.today();
@@ -109,7 +112,7 @@ export function renderHome(main) {
 
   main.innerHTML = `
   <section class="hero" id="hero">
-    <canvas id="prismCv" aria-hidden="true"></canvas>
+    <canvas id="stageCv" aria-hidden="true"></canvas>
     <div class="fallback-title" aria-hidden="true">LinguaHub</div>
     <div class="hero-ui">
       <div class="hero-copy">
@@ -136,7 +139,7 @@ export function renderHome(main) {
     <div class="ring-info" id="ringInfo" aria-live="polite"></div>
     <div class="ring-side">
       <div class="ring-stage" id="ringStage" tabindex="0" aria-label="${esc(t('Карусель языков: перетащите мышью или нажимайте стрелки'))}">
-        <div class="ring" id="ring">${LANGS.map((l, i) => `<a href="#course-${l.id}" style="--i:${i};--sc:${l.color};--sc2:${l.color2}" class="ring-link" draggable="false" aria-label="${esc(l.name)}"><span class="c3d">${Array.from({ length: 9 }, (_, k) => `<i class="dl" style="--z:${7 - k * 2}px"></i>`).join('')}<span class="bk" aria-hidden="true">LinguaHub</span>${slab(l)}</span></a>`).join('')}</div>
+        <div class="ring" id="ring">${LANGS.map((l, i) => `<a href="#course-${l.id}" style="--i:${i};--sc:${l.color};--sc2:${l.color2}" class="ring-link" draggable="false" aria-label="${esc(l.name)}"><span class="c3d">${Array.from({ length: 9 }, (_, k) => `<i class="dl" style="--z:${7 - k * 2}px"></i>`).join('')}<span class="bk" aria-hidden="true"><svg aria-hidden="true"><use href="#logo"/></svg>LinguaHub</span>${slab(l)}</span></a>`).join('')}</div>
       </div>
       <div class="drag-ctl"><button class="ibtn" type="button" id="ringPrev" aria-label="${t('Предыдущий язык')}">${icon('back')}</button><button class="ibtn" type="button" id="ringNext" aria-label="${t('Следующий язык')}">${icon('arrow')}</button></div>
     </div>
@@ -179,11 +182,11 @@ export function renderHome(main) {
 
   /* призма реагирует на прокрутку героя */
   const hero = $('#hero');
-  const prism = mountPrism($('#prismCv'), { dark: document.documentElement.dataset.mode !== 'light', reduced: RM.matches });
-  if (!prism) hero.classList.add('no-gl');
-  app.prism = prism;
-  app.cleanup.push(() => { prism && prism.destroy(); app.prism = null; });
-  scene(hero, (p, rc) => { prism && prism.setScroll(clamp(-rc.top / rc.height)); });
+  const stage = mountStage($('#stageCv'), { dark: document.documentElement.dataset.mode !== 'light', reduced: RM.matches, area: hero });
+  if (!stage) hero.classList.add('no-gl');
+  app.stage = stage;
+  app.cleanup.push(() => { stage && stage.destroy(); app.stage = null; });
+  scene(hero, (p, rc) => { stage && stage.setScroll(clamp(-rc.top / rc.height)); });
 
   bindStickers($('#stickers'));
   bindRing();
@@ -240,7 +243,11 @@ function bindRing() {
   const apply = () => {
     ring.style.setProperty('--rot', `${rot}deg`);
     const pos = -rot / STEP;
-    links.forEach((ln, i) => { const d = Math.abs((((i - pos) % N) + N * 1.5) % N - N / 2); ln.firstElementChild.classList.toggle('back', d > .9); ln.tabIndex = d < .5 ? 0 : -1; });
+    links.forEach((ln, i) => {
+      const sd = (((i - pos) % N) + N * 1.5) % N - N / 2, d = Math.abs(sd);
+      ln.firstElementChild.classList.toggle('back', d > .9); ln.tabIndex = d < .5 ? 0 : -1;
+      ln.querySelector('.slab').style.setProperty('--hx', Math.min(1, Math.max(0, .5 + sd * .45)).toFixed(3));   // блик и фото смещаются при повороте
+    });
     showLang(idx());
   };
   /* плавный доезд до карточки: кубическое замедление, без рывков */

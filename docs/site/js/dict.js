@@ -494,6 +494,21 @@ PDF для печати|PDF for printing|Басып шығаруға PDF
 Упрощённая проверка без ИИ|Simplified check without AI|ЖИ-сіз жеңілдетілген тексеру
 Нажмите на микрофон ещё раз|Tap the microphone again|Микрофонды тағы бір рет басыңыз
 Казахская речь распознаётся через русскую модель — ИИ сам вернёт казахские буквы ә, ғ, қ, ң, ө, ұ, ү, і|Kazakh speech goes through the Russian recogniser — the AI restores the Kazakh letters ә, ғ, қ, ң, ө, ұ, ү, і|Қазақ сөзі орыс тілінің танушысы арқылы танылады — ЖИ қазақ әріптерін (ә, ғ, қ, ң, ө, ұ, ү, і) өзі қалпына келтіреді
+Фото: Wikimedia Commons|Photos: Wikimedia Commons|Фото: Wikimedia Commons
+Фото городов|City photos|Қалалар фотосы
+Снимки взяты из Wikimedia Commons и используются по их лицензиям.|The photos come from Wikimedia Commons and are used under their licences.|Суреттер Wikimedia Commons-тан алынған және олардың лицензиялары бойынша қолданылады.
+Источник|Source|Дереккөз
+Флаг Казахстана|Flag of Kazakhstan|Қазақстан туы
+общественное достояние|public domain|қоғамдық игілік
+Нью-Йорк, статуя Свободы|New York, Statue of Liberty|Нью-Йорк, Бостандық мүсіні
+Алматы|Almaty|Алматы
+Токио, Токийская башня|Tokyo, Tokyo Tower|Токио, Токио мұнарасы
+Пекин|Beijing|Бейжің
+Москва, Кремль|Moscow, Kremlin|Мәскеу, Кремль
+Москва|Moscow|Мәскеу
+Шанхай|Shanghai|Шанхай
+Фото подобрала команда проекта|Photo chosen by the project team|Фотоны жоба командасы таңдады
+Фото и авторы|Photos and credits|Фото және авторлар
 # --- данные: языки, уровни, уроки ---
 Английский|English|Ағылшын тілі
 Қазақ тілі|Kazakh|Қазақ тілі

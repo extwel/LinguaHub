@@ -101,6 +101,15 @@ const FLAG_SVG = {
 const FLAG_AR = { en: '19 / 10', kk: '2 / 1', ru: '3 / 2', zh: '3 / 2', ja: '3 / 2' };
 export const flag = (id, cls = '') => `<span class="flag ${cls}" style="--ar:${FLAG_AR[id]}" aria-hidden="true">${FLAG_SVG[id]}</span>`;
 
+/* ---------------- фото городов на картах языков (источники — img/CREDITS.md) ---------------- */
+export const CITY_PHOTO = {
+  en: { city: 'Нью-Йорк, статуя Свободы', team: true, pos: '22% 50%' },
+  kk: { city: 'Алматы', team: true, pos: '34% 50%' },
+  ru: { city: 'Москва', team: true, pos: '52% 50%' },
+  zh: { city: 'Шанхай', team: true, pos: '45% 50%' },
+  ja: { city: 'Токио, Токийская башня', artist: "David Kernan", lic: 'CC BY 4.0', page: "https://commons.wikimedia.org/wiki/File:Tokyo_Tower,_Minato_City.jpg", pos: '60% 50%' },
+};
+
 /* ---------------- словари ---------------- */
 /* Пятибуквенные слова для «Пятибуквицы»: слово и перевод (язык перевода — в W5_TR) */
 const EN5 = `apple яблоко|beach пляж|bread хлеб|brain мозг|chair стул|clock часы|cloud облако|dance танец|dream мечта|drink напиток|earth земля|field поле|flame пламя|fruit фрукт|glass стекло|grape виноград|grass трава|green зелёный|heart сердце|horse лошадь|house дом|juice сок|knife нож|laugh смех|lemon лимон|light свет|money деньги|month месяц|mouse мышь|music музыка|night ночь|ocean океан|paint краска|paper бумага|party вечеринка|peace мир|phone телефон|piano пианино|place место|plant растение|quiet тихий|river река|robot робот|salad салат|sheep овца|shirt рубашка|shoes обувь|sleep сон|smile улыбка|snake змея|sound звук|space космос|sport спорт|stone камень|storm буря|story история|sugar сахар|sweet сладкий|table стол|teeth зубы|tiger тигр|toast тост|tooth зуб|train поезд|truck грузовик|voice голос|water вода|whale кит|wheel колесо|white белый|woman женщина|world мир, свет|write писать|young молодой|zebra зебра|bring приносить|build строить|carry нести|catch ловить|clean чистый|close закрывать|cover обложка|early рано|enjoy наслаждаться|fresh свежий|happy счастливый|heavy тяжёлый|learn учить|lucky везучий|never никогда|often часто|ready готовый|round круглый|small маленький|smart умный|speak говорить|spend тратить|study учиться|think думать|today сегодня|under под|visit посещать|watch смотреть|wrong неправильный|angry сердитый|brave смелый|quick быстрый|empty пустой|funny смешной|alone один|cheap дешёвый|sunny солнечный|windy ветреный|rainy дождливый|cream сливки|honey мёд|onion лук|pasta паста|pizza пицца|steak стейк|lunch обед|guest гость|hotel отель|coast побережье|north север|south юг`;
