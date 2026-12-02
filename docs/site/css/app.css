@@ -25,6 +25,7 @@ TYPE    Unbounded 800 для крупного, Golos Text для текста (�
   --sans: "Golos Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --cjk: "Noto Sans JP", "Noto Sans SC", "Yu Gothic", "Microsoft YaHei", "PingFang SC", sans-serif;
   --hh: 68px;
+  --logo-main: url(#logoW); --logo-facet: rgba(8, 9, 15, .55);
 }
 :root[data-mode="light"] {
   color-scheme: light;
@@ -38,6 +39,7 @@ TYPE    Unbounded 800 для крупного, Golos Text для текста (�
   --lg-brd: rgba(255, 255, 255, .95);
   --lg-hi: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(10, 12, 30, .05);
   --lg-sh: 0 24px 50px -26px rgba(20, 22, 60, .3);
+  --logo-main: url(#logoK); --logo-facet: rgba(255, 255, 255, .6);
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: calc(var(--hh) + 16px); -webkit-text-size-adjust: 100%; }
@@ -203,10 +205,11 @@ main { min-height: 100svh; }
 .ring { position: relative; width: 250px; height: 340px; transform-style: preserve-3d; transform: rotateX(-8deg) rotateY(var(--rot, 0deg)); }
 .ring-link { position: absolute; inset: 0; display: block; transform-style: preserve-3d; text-decoration: none; -webkit-user-drag: none; }
 .ring .c3d { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(calc(var(--i) * 72deg)) translateZ(330px); }
-.ring .c3d .slab { position: absolute; inset: 0; transform: translateZ(9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -46px 80px rgba(0, 0, 0, .26), 0 60px 90px -34px rgba(0, 0, 0, .7); }
-.ring .c3d .dl { position: absolute; inset: 0; border-radius: 34px; transform: translateZ(var(--z)); background: linear-gradient(160deg, color-mix(in srgb, var(--sc) 88%, #fff), color-mix(in srgb, var(--sc2, var(--sc)) 70%, #000)); }
-.ring .c3d .bk { position: absolute; inset: 0; border-radius: 34px; transform: translateZ(-9px) rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; display: grid; place-items: center; font: 800 22px var(--display); color: rgba(255, 255, 255, .8); background: radial-gradient(70% 45% at 70% 0%, rgba(255, 255, 255, .35), transparent 70%), linear-gradient(160deg, var(--sc), color-mix(in srgb, var(--sc2, var(--sc)) 80%, #000)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4); }
-.ring .c3d.back .slab { filter: brightness(.7) saturate(.9); }
+.ring .c3d .slab { position: absolute; inset: 0; transform: translateZ(9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ring .c3d .dl { position: absolute; inset: 0; border-radius: 28px; transform: translateZ(var(--z)); background: linear-gradient(160deg, color-mix(in srgb, var(--sc) 35%, #3a3c56), #14151f 60%, color-mix(in srgb, var(--sc) 25%, #1d1e2e)); }
+.ring .c3d .bk { position: absolute; inset: 0; border-radius: 28px; transform: translateZ(-9px) rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; display: grid; place-content: center; justify-items: center; gap: 10px; font: 800 18px var(--display); letter-spacing: .02em; color: rgba(255, 255, 255, .78); background: radial-gradient(80% 55% at 50% 0%, color-mix(in srgb, var(--sc) 35%, transparent), transparent 70%), repeating-linear-gradient(100deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 4px), linear-gradient(155deg, #262840, #11121d 55%, #1c1d2e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1.5px color-mix(in srgb, var(--sc) 45%, transparent); }
+.ring .c3d .bk svg { width: 44px; height: 44px; }
+.ring .c3d.back .slab { filter: brightness(.72); }
 .ring-stage { position: relative; }
 .ring-stage::after { content: ""; position: absolute; left: 50%; bottom: 4%; width: min(80%, 560px); height: 70px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .5), transparent); pointer-events: none; }
 .ring-progress { display: flex; gap: 6px; }
@@ -215,29 +218,34 @@ main { min-height: 100svh; }
 .drag-ctl { display: flex; gap: 10px; align-items: center; }
 
 /* плита с 3D-буквой (используется в кольце, каталоге, курсе) */
-.slab { position: relative; border-radius: 34px; overflow: hidden; container-type: inline-size; color: var(--sink, #fff); text-decoration: none; display: grid; grid-template-rows: auto 1fr; padding: 18px; isolation: isolate;
+.slab { position: relative; border-radius: 28px; overflow: hidden; container-type: inline-size; color: #fff; text-decoration: none; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 16px; isolation: isolate; --hx: .5; --hy: .3;
   background:
-    radial-gradient(70% 42% at 24% -4%, rgba(255, 255, 255, .55), transparent 72%),
-    radial-gradient(90% 70% at 104% 104%, color-mix(in srgb, var(--sc2, var(--sc)) 92%, transparent), transparent 68%),
-    radial-gradient(60% 50% at -6% 70%, color-mix(in srgb, var(--sc) 60%, #fff) , transparent 70%),
-    linear-gradient(155deg, color-mix(in srgb, var(--sc) 72%, #fff) 0%, var(--sc) 46%, color-mix(in srgb, var(--sc) 86%, #000) 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -28px 50px color-mix(in srgb, var(--sc) 78%, #000 22%), 0 40px 80px -28px color-mix(in srgb, var(--sc) 75%, transparent); transition: filter .4s, opacity .4s; }
-/* светлая кромка по краю, как у стекла */
-.slab::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.6px; z-index: 3; pointer-events: none; background: linear-gradient(150deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .15) 38%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .45)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-/* глянцевая полоса бликa */
-.slab::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 2; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 64%, rgba(255, 255, 255, .14) 82%, rgba(255, 255, 255, 0)); }
-.slab .sname { justify-self: start; position: relative; z-index: 4; font: 800 18px/1.1 var(--display); letter-spacing: -.01em; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 8px 18px -10px rgba(0, 0, 0, .4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); white-space: nowrap; }
-.slab .sname.cjk { font-family: var(--cjk); font-weight: 900; font-size: 21px; }
-/* парящие фигуры: шар, тор, скруглённый кубик */
-.slab .deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.slab .deco i { position: absolute; width: calc(var(--s) * 1cqw); aspect-ratio: 1; animation: bob 5.5s ease-in-out infinite; animation-delay: calc(var(--d) * -1); }
-@keyframes bob { 50% { translate: 0 -7%; } }
-.slab .deco .orb { border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 5%, color-mix(in srgb, var(--sc2) 45%, #fff) 16%, var(--sc2) 46%, color-mix(in srgb, var(--sc2) 55%, #000) 100%); box-shadow: 0 18px 28px -12px rgba(0, 0, 0, .5), inset -4px -6px 12px rgba(0, 0, 0, .18); }
-.slab .deco .tor { rotate: var(--r); transform: perspective(300px) rotateX(58deg); filter: drop-shadow(0 14px 12px rgba(0, 0, 0, .35));
-  background:
-    radial-gradient(circle, transparent 0 38%, rgba(0, 0, 0, .22) 39.5%, rgba(255, 255, 255, .85) 48%, rgba(255, 255, 255, .1) 56%, rgba(0, 0, 0, .26) 68.5%, transparent 70%),
-    radial-gradient(circle, transparent 0 38%, color-mix(in srgb, var(--sc2) 70%, #fff) 39% 69.5%, transparent 70%); }
-.slab .deco .cube { border-radius: 26%; rotate: var(--r); background: linear-gradient(140deg, color-mix(in srgb, var(--sc2) 45%, #fff), var(--sc2) 52%, color-mix(in srgb, var(--sc2) 70%, #000)); box-shadow: inset 2px 3px 4px rgba(255, 255, 255, .7), inset -3px -4px 6px rgba(0, 0, 0, .22), 0 12px 18px -8px rgba(0, 0, 0, .45); }
+    radial-gradient(85% 60% at 100% 0%, color-mix(in srgb, var(--sc) 40%, transparent), transparent 70%),
+    radial-gradient(70% 50% at 0% 100%, color-mix(in srgb, var(--sc2, var(--sc)) 24%, transparent), transparent 72%),
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 4px),
+    linear-gradient(155deg, #282a42 0%, #12131e 54%, #1d1e30 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 34px 70px -28px color-mix(in srgb, var(--sc) 60%, transparent), 0 18px 40px -20px rgba(0, 0, 0, .7); transition: filter .4s; }
+/* светящаяся кромка в цвет языка */
+.slab::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; z-index: 4; pointer-events: none; background: linear-gradient(150deg, color-mix(in srgb, var(--sc) 70%, #fff), color-mix(in srgb, var(--sc) 30%, transparent) 30%, rgba(255, 255, 255, .06) 55%, color-mix(in srgb, var(--sc2, var(--sc)) 80%, transparent) 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+/* полоса блика идёт за курсором или поворотом */
+.slab::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 3; pointer-events: none; background: linear-gradient(115deg, transparent calc(var(--hx) * 100% - 30%), rgba(255, 255, 255, .13) calc(var(--hx) * 100%), transparent calc(var(--hx) * 100% + 30%)); transition: background .25s; }
+/* фото столицы в стеклянном окне: смещается за курсором или поворотом кольца */
+.slab .city { grid-row: 2; position: relative; z-index: 2; align-self: stretch; margin: 14px 0; min-height: 0; border-radius: 18px; overflow: hidden; background: #0c0d16;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 14px 30px -14px rgba(0, 0, 0, .8); }
+.slab .city img { position: absolute; left: -6%; top: -6%; width: 112%; height: 112%; max-width: none; object-fit: cover; translate: calc((var(--hx) - .5) * -5%) 0; transition: translate .35s cubic-bezier(.22, 1, .36, 1); filter: saturate(1.08) contrast(1.04); }
+.slab .city::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 26%, transparent 62%, rgba(8, 9, 16, .55)), linear-gradient(115deg, transparent calc(var(--hx) * 100% - 24%), rgba(255, 255, 255, .14) calc(var(--hx) * 100%), transparent calc(var(--hx) * 100% + 24%)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.slab .stop { grid-row: 1; position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.slab .sname { font: 800 clamp(17px, 9cqw, 24px)/1.05 var(--display); letter-spacing: -.01em; white-space: nowrap; color: #e8e9f2; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .65)) drop-shadow(0 -1px 0 rgba(255, 255, 255, .12)); }
+.slab .sname.cjk { font-family: var(--cjk); font-weight: 900; font-size: clamp(19px, 10cqw, 27px); }
+.slab .slogo, .ring .c3d .bk svg { --logo-main: url(#logoW); --logo-facet: rgba(8, 9, 15, .55); }
+.slab .slogo { width: 26px; height: 26px; flex: none; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
+.slab .sbot { grid-row: 3; position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+/* флаг в золотой рамке, как чип карты */
+.slab .chipflag { width: 30%; max-width: 96px; min-width: 44px; padding: 3px; border-radius: 10px; background: linear-gradient(135deg, #f6e6b4, #b48a3c 42%, #f3dc9a 68%, #9c7430); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 8px 16px -8px rgba(0, 0, 0, .7); }
+.slab .chipflag .flag { width: 100%; height: auto; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.slab .scode { display: grid; justify-items: end; gap: 2px; }
+.slab .scode small { font: 700 9px/1 var(--sans); letter-spacing: .22em; color: rgba(255, 255, 255, .7); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+.slab .scode b { font: 800 clamp(20px, 12cqw, 30px)/1 var(--display); color: color-mix(in srgb, var(--sc) 75%, #fff); text-shadow: 0 0 18px color-mix(in srgb, var(--sc) 70%, transparent); }
 .slab .flagbox { place-self: center; width: 70%; position: relative; z-index: 4; perspective: 700px; }
 .flag { display: block; position: relative; overflow: hidden; flex: none; aspect-ratio: var(--ar, 3 / 2); }
 .flag svg, .flag img { display: block; width: 100%; height: 100%; }
@@ -329,7 +337,7 @@ main { min-height: 100svh; }
 .lang-card .price { font: 800 24px var(--display); }
 .course-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(20px, 4vw, 56px); align-items: center; }
 .course-hero .slab { position: relative; aspect-ratio: 4 / 5; max-height: 520px; width: 100%; transform: perspective(1200px) rotateY(var(--ty, -8deg)) rotateX(var(--tx, 4deg)); transition: transform .2s; }
-.course-hero .slab .sname { font-size: 28px; }
+
 .course-hero .slab .flagbox { width: 76%; }
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .facts div { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 2px; }
@@ -370,7 +378,7 @@ main { min-height: 100svh; }
 .auth { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); }
 .auth-art { position: relative; overflow: hidden; display: grid; place-items: center; background: radial-gradient(70% 60% at 50% 50%, var(--bg3), var(--bg)); perspective: 1200px; }
 .auth-art .float { position: absolute; width: 150px; height: 190px; animation: floaty 7s ease-in-out infinite; animation-delay: calc(var(--i) * -1.3s); }
-.auth-art .float .sname { font-size: 16px; }
+
 @keyframes floaty { 50% { transform: translateY(-18px) rotateY(18deg) rotateX(6deg); } }
 .auth-side { padding: calc(var(--hh) + 20px) clamp(20px, 4vw, 56px) 40px; display: grid; align-content: center; gap: 18px; background: var(--bg2); border-left: 1px solid var(--line); }
 .or { display: flex; align-items: center; gap: 12px; color: var(--mut); font-size: 13px; }
@@ -530,6 +538,9 @@ main { min-height: 100svh; }
 .toast.t-fire .ic { color: var(--fire); }
 .pop { position: absolute; top: calc(100% + 8px); right: 0; width: 300px; z-index: 70; border-radius: 20px; padding: 18px; background: var(--bg2); border: 1px solid var(--line2); box-shadow: var(--shadow); display: grid; gap: 10px; }
 
+
+.credits { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.credits li { display: grid; gap: 2px; }
 
 /* ---------- liquid glass: прозрачные стеклянные поверхности без острых углов ---------- */
 .panel, .lang-card, .feat, .chat, .pop, .modal, .asst, .toast, .glass, .sum, .auth-side {

@@ -1,8 +1,8 @@
 /* LinguaHub — каркас: маршруты, шапка, подвал, помощник, сцены прокрутки, вход перед действиями */
-import { $, $$, esc, icon, toast, RM, closeTopModal, dayKey, keyToDate, fmtDate } from './util.js';
+import { $, $$, esc, icon, toast, modal, RM, closeTopModal, dayKey, keyToDate, fmtDate } from './util.js';
 import { t, nDays, LANG, UI_LANGS, setLang, onLang, bot } from './i18n.js';
 import * as st from './store.js';
-import { CONTACTS } from './data.js';
+import { CONTACTS, CITY_PHOTO } from './data.js';
 import { assistantReply, assistantHello } from './ai.js';
 import { renderHome } from './views/home.js';
 import { renderCourses, renderCourse } from './views/courses.js';
@@ -12,7 +12,7 @@ import { renderSpeaking, renderWriting } from './views/studio.js';
 
 const main = $('#main');
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-export const app = { prism: null, pending: null, cleanup: [] };
+export const app = { stage: null, pending: null, cleanup: [] };
 
 /* ---------------- маршруты ---------------- */
 const ROUTES = {
@@ -176,8 +176,9 @@ function toggleTheme() {
   const next = document.documentElement.dataset.mode === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.mode = next;
   $('meta[name="theme-color"]').content = next === 'light' ? '#f3f3f6' : '#07080d';
+  const ic = $('link[rel="icon"]'); if (ic && window.LH_ICON) ic.href = window.LH_ICON(next);
   st.setMode(next);
-  app.prism && app.prism.setDark(next !== 'light');
+  app.stage && app.stage.setDark(next !== 'light');
 }
 function closePops() { $$('.pop').forEach(p => p.remove()); $$('#streakBtn,#langBtn').forEach(b => b.setAttribute('aria-expanded', 'false')); }
 function openPop(btn, id, label, html, onMount) {
@@ -233,8 +234,9 @@ function drawFoot() {
         <li><a href="#courses">${t('Курсы')}</a> · <a href="#game">${t('Игры')}</a> · <a href="#speaking">Speaking</a> · <a href="#writing">Writing</a></li>
       </ul></div>
     </div>
-    <div class="foot-bottom"><span>© ${new Date().getFullYear()} LinguaHub</span><span>${t('Учебный проект: оплата, SMS и письма работают в демонстрационном режиме')}</span></div>
+    <div class="foot-bottom"><span>© ${new Date().getFullYear()} LinguaHub</span><button class="linkbtn tiny" type="button" id="photoCredits">${t('Фото и авторы')}</button><span>${t('Учебный проект: оплата, SMS и письма работают в демонстрационном режиме')}</span></div>
   </div>`;
+  $('#photoCredits').onclick = () => modal({ title: t('Фото городов'), body: `<ul class="credits">${Object.values(CITY_PHOTO).map(c => `<li><b>${esc(t(c.city))}</b><span class="tiny">${c.team ? t('Фото подобрала команда проекта') : `${esc(c.artist)} · ${esc(c.lic)} · <a href="${esc(c.page)}" target="_blank" rel="noopener">${t('Источник')}</a>`}</span></li>`).join('')}<li><b>${t('Флаг Казахстана')}</b><span class="tiny">Wikimedia Commons · ${t('общественное достояние')}</span></li></ul>` });
 }
 
 /* ---------------- помощник (Алтынай / Макима / Gojo — по языку сайта) ---------------- */
