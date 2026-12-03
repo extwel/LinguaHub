@@ -5,6 +5,7 @@
 import { PROMO, GIFT, TOP_PRIZE, courseById, langById, levelById } from './data.js';
 import { t, nDays } from './i18n.js';
 import { cap, dayKey, isoWeek, monthKey, monthName, uid, code4, sha, hash, rng, fmtDate } from './util.js';
+import { repo } from './users.js';
 
 const KEY = 'linguahub.v2';
 const listeners = new Set();
@@ -90,12 +91,61 @@ function newAccount(fields) {
 }
 function startSession(a) {
   S.session = a.id;
+  repo.use(a.id);
   refreshDay();
   save();
   pushScore();
+  refreshAdmin();
   return a;
 }
-export function logout() { S.session = null; save(); }
+export function logout() { S.session = null; repo.use(null); cloud.admin = false; save(); }
+
+/* ---------------- общая база пользователей (UserRepository, js/users.js) ---------------- */
+export const cloud = { kind: repo.kind, admin: false };
+const LOCAL_ADMINS = ['extwel', 'aniyar1'];
+/* вкладку «База данных» видят только администраторы; в Supabase это решает сама база */
+async function refreshAdmin() {
+  const a = me();
+  const was = cloud.admin;
+  if (!a) cloud.admin = false;
+  else if (repo.kind === 'local') cloud.admin = LOCAL_ADMINS.includes(a.nick.toLowerCase());
+  else cloud.admin = await repo.isAdmin();
+  if (cloud.admin !== was) emit();
+}
+if (S.session) { repo.use(S.session); setTimeout(refreshAdmin, 0); }
+function cloudMsg(x) {
+  if (!x || !x.code) return x;
+  const m = {
+    exists: 'Такая почта уже зарегистрирована — войдите',
+    credentials: 'Неверная почта или пароль',
+    unconfirmed: 'Подтвердите почту: откройте письмо от LinguaHub и нажмите ссылку',
+    weak: 'Пароль слишком простой — добавьте буквы и цифры',
+    rate: 'Слишком много попыток — подождите минуту',
+    nick: 'Этот ник уже занят',
+    forbidden: 'Нет доступа',
+    session: 'Сессия истекла — войдите заново',
+    offline: 'Нет связи с базой — проверьте интернет',
+  }[x.code] || 'База пользователей не ответила — попробуйте позже';
+  return Object.assign(new Error(t(m)), { code: x.code });
+}
+const soft = x => x && (x.code === 'offline' || x.code === 'disabled');
+async function cloudNickFree(n) {
+  if (repo.kind === 'local') return;
+  let free = true;
+  try { free = await repo.nickFree(n); } catch (x) { if (!soft(x)) throw cloudMsg(x); }
+  if (!free) throw new Error(t('Этот ник уже занят'));
+}
+/* вход по телефону и через Google — учебный; в базу такой пользователь попадает анонимным аккаунтом */
+async function cloudDemo(fields) {
+  if (repo.kind === 'local') return null;
+  try { return (await repo.signUpDemo(fields)).id; }
+  catch (x) { if (soft(x)) { console.warn('LinguaHub: аккаунт сохранён только в браузере —', x.message); return null; } throw cloudMsg(x); }
+}
+function freeLocalNick(n) {
+  let v = n, i = 2;
+  while (Object.values(S.accounts).some(a => a.nick.toLowerCase() === v.toLowerCase())) v = n.slice(0, 17) + i++;
+  return v;
+}
 
 function checkNick(nick) {
   const n = String(nick || '').trim();
@@ -110,13 +160,41 @@ export async function registerEmail(email, pass, nick) {
   if (!validEmail(email)) throw new Error(t('Проверьте адрес почты'));
   if (String(pass).length < 6) throw new Error(t('Пароль — минимум 6 символов'));
   if (findBy('email', email)) throw new Error(t('Такая почта уже зарегистрирована — войдите'));
-  const n = checkNick(nick);
-  const a = newAccount({ method: 'email', email: email.trim().toLowerCase(), passHash: await sha(pass), nick: n });
+  const n = checkNick(nick), e = email.trim().toLowerCase();
+  let cloudId = null, confirm = false;
+  if (repo.kind !== 'local') {
+    await cloudNickFree(n);
+    try { ({ id: cloudId, confirm } = await repo.signUp({ email: e, password: pass, nick: n })); }
+    catch (x) { if (!soft(x)) throw cloudMsg(x); }
+  }
+  const a = newAccount({ method: 'email', email: e, passHash: await sha(pass), nick: n, cloudId });
+  repo.bind(a.id);
   welcome(a);
+  if (confirm) mail(a, 'info', t('Подтвердите почту'), t('Мы отправили письмо на {e}. Откройте его и нажмите ссылку — после этого вход по почте заработает на любом устройстве.', { e }));
   return startSession(a);
 }
 export async function loginEmail(email, pass) {
-  const a = findBy('email', email);
+  const e = String(email).trim().toLowerCase();
+  if (repo.kind !== 'local') {
+    try {
+      const r = await repo.signIn(e, pass);
+      /* вход с нового устройства: аккаунта в этом браузере ещё нет — создаём его по профилю из базы */
+      let a = findBy('email', e);
+      if (!a) { a = newAccount({ method: 'email', email: e, nick: freeLocalNick(r.nick || e.split('@')[0].slice(0, 20)), created: r.created }); welcome(a); }
+      a.cloudId = r.id; a.passHash = await sha(pass);
+      repo.bind(a.id);
+      return startSession(a);
+    } catch (x) {
+      /* аккаунт создан до подключения базы: пароль верный — входим и переносим его в базу */
+      const a = findBy('email', e);
+      if (x.code === 'credentials' && a && !a.cloudId && a.passHash && a.passHash === await sha(pass)) {
+        try { a.cloudId = (await repo.signUp({ email: e, password: pass, nick: a.nick })).id; repo.bind(a.id); } catch (y) { /* перенос не удался — аккаунт остаётся в браузере */ }
+        return startSession(a);
+      }
+      if (!soft(x)) throw cloudMsg(x);
+    }
+  }
+  const a = findBy('email', e);
   if (!a || !a.passHash) throw new Error(t('Аккаунт с такой почтой не найден'));
   if (a.passHash !== await sha(pass)) throw new Error(t('Неверный пароль'));
   return startSession(a);
@@ -133,18 +211,44 @@ function checkCode(target, c) {
   delete pendingCodes[target];
 }
 export function phoneExists(phone) { return !!findBy('phone', phone); }
-export function loginPhone(phone, c, nick) {
+export async function loginPhone(phone, c, nick) {
   checkCode(phone, c);
   let a = findBy('phone', phone);
-  if (!a) { a = newAccount({ method: 'phone', phone, nick: checkNick(nick) }); welcome(a); }
+  if (!a) {
+    const n = checkNick(nick);
+    await cloudNickFree(n);
+    const cloudId = await cloudDemo({ method: 'phone', nick: n, phone });
+    a = newAccount({ method: 'phone', phone, nick: n, cloudId });
+    repo.bind(a.id);
+    welcome(a);
+  }
   return startSession(a);
 }
 export function googleExists(email) { return !!findBy('email', email); }
-export function loginGoogle(email, nick) {
+export async function loginGoogle(email, nick) {
   if (!/^[^\s@]+@(gmail\.com|googlemail\.com)$/i.test(String(email).trim())) throw new Error(t('Для входа через Google нужен адрес @gmail.com'));
   let a = findBy('email', email);
-  if (!a) { a = newAccount({ method: 'google', email: email.trim().toLowerCase(), nick: checkNick(nick) }); welcome(a); }
+  if (!a) {
+    const n = checkNick(nick), e = email.trim().toLowerCase();
+    await cloudNickFree(n);
+    const cloudId = await cloudDemo({ method: 'google', nick: n, email: e });
+    a = newAccount({ method: 'google', email: e, nick: n, cloudId });
+    repo.bind(a.id);
+    welcome(a);
+  }
   return startSession(a);
+}
+/* с базой: настоящее письмо со ссылкой от Supabase; ссылка открывает сайт, и там задаётся новый пароль */
+export async function cloudReset(email) {
+  if (!validEmail(email)) throw new Error(t('Проверьте адрес почты'));
+  try { await repo.requestReset(String(email).trim().toLowerCase(), location.origin + location.pathname); }
+  catch (x) { throw cloudMsg(x); }
+}
+export async function finishReset(pass) {
+  if (String(pass).length < 6) throw new Error(t('Пароль — минимум 6 символов'));
+  let u;
+  try { u = await repo.setPassword(pass); } catch (x) { throw cloudMsg(x); }
+  return loginEmail(u.email, pass);
 }
 export function forgotRequest(email) {
   const a = findBy('email', email);
@@ -170,20 +274,25 @@ export function nickWait(a = me()) {
   const left = a.nickChangedAt + NICK_DAYS * 864e5 - Date.now() - (S.dayOffset || 0) * 864e5;
   return left > 0 ? Math.ceil(left / 864e5) : 0;
 }
-export function setNick(nick) {
+export async function setNick(nick) {
   const a = me(); if (!a) throw new Error(t('Войдите в аккаунт'));
   const n = checkNick(nick);
   if (n === a.nick) return a;
   const w = nickWait(a);
   if (w) throw new Error(t('Ник можно сменить через {n}', { n: nDays(w) }));
+  if (a.cloudId && repo.currentId()) {
+    if (n.toLowerCase() !== a.nick.toLowerCase()) await cloudNickFree(n);
+    try { await repo.updateProfile({ nick: n }); } catch (x) { if (!soft(x)) throw cloudMsg(x); }
+  }
   a.nick = n; a.nickChangedAt = Date.now() + (S.dayOffset || 0) * 864e5;
-  save(); pushScore();
+  save(); pushScore(); refreshAdmin();
   return a;
 }
 export function setAvatar(dataUrl) { const a = me(); if (!a) return; a.avatar = dataUrl; save(); }
 export function changeContact(kind, value, c) {
   const a = me(); if (!a) throw new Error(t('Войдите в аккаунт'));
   if (kind === 'email') {
+    if (a.method === 'email' && a.cloudId) throw new Error(t('Почта для входа хранится в базе пользователей — в учебной версии её не меняют'));
     if (!validEmail(value)) throw new Error(t('Проверьте адрес почты'));
     const other = findBy('email', value); if (other && other.id !== a.id) throw new Error(t('Эта почта уже привязана к другому аккаунту'));
     checkCode('email:' + value.trim().toLowerCase(), c);
@@ -193,6 +302,7 @@ export function changeContact(kind, value, c) {
     const other = findBy('phone', p); if (other && other.id !== a.id) throw new Error(t('Этот номер уже привязан к другому аккаунту'));
     checkCode('phone:' + p, c);
     a.phone = p;
+    if (a.cloudId && repo.currentId()) repo.updateProfile({ phone: p }).catch(() => { /* телефон обновится только в браузере */ });
   }
   save();
 }

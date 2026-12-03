@@ -582,4 +582,51 @@ PDF для печати|PDF for printing|Басып шығаруға PDF
 идёт обучение|in progress|оқу жүріп жатыр
 завершён|completed|аяқталды
 Пятибуквица|Five Letters|Бесәріп
+# --- база пользователей Supabase и вкладка «База данных» ---
+Неверная почта или пароль|Wrong email or password|Пошта немесе құпиясөз қате
+Подтвердите почту: откройте письмо от LinguaHub и нажмите ссылку|Confirm your email: open the LinguaHub email and click the link|Поштаны растаңыз: LinguaHub хатын ашып, сілтемені басыңыз
+Пароль слишком простой — добавьте буквы и цифры|The password is too simple — add letters and digits|Құпиясөз тым қарапайым — әріптер мен сандар қосыңыз
+Слишком много попыток — подождите минуту|Too many attempts — please wait a minute|Әрекет тым көп — бір минут күтіңіз
+Нет доступа|No access|Қолжетімділік жоқ
+Сессия истекла — войдите заново|Your session has expired — please sign in again|Сессия аяқталды — қайта кіріңіз
+Нет связи с базой — проверьте интернет|Can't reach the database — check your internet|Дерекқормен байланыс жоқ — интернетті тексеріңіз
+База пользователей не ответила — попробуйте позже|The user database didn't respond — try again later|Пайдаланушылар дерекқоры жауап бермеді — кейінірек көріңіз
+Подтвердите почту|Confirm your email|Поштаны растаңыз
+Мы отправили письмо на {e}. Откройте его и нажмите ссылку — после этого вход по почте заработает на любом устройстве.|We sent an email to {e}. Open it and click the link — then email sign-in will work on any device.|{e} адресіне хат жібердік. Оны ашып, сілтемені басыңыз — содан кейін поштамен кіру кез келген құрылғыда жұмыс істейді.
+Почта для входа хранится в базе пользователей — в учебной версии её не меняют|Your sign-in email is stored in the user database — it can't be changed in the demo version|Кіру поштасы пайдаланушылар дерекқорында сақталады — оқу нұсқасында оны өзгертпейді
+Аккаунт сохраняется в базе пользователей LinguaHub. Пароль хранится как хеш bcrypt — его не видят даже администраторы. SMS учебные: код показывается на экране.|Your account is saved in the LinguaHub user database. The password is stored as a bcrypt hash — not even administrators can see it. SMS are simulated: the code is shown on screen.|Аккаунт LinguaHub пайдаланушылар дерекқорында сақталады. Құпиясөз bcrypt хеші түрінде сақталады — оны тіпті әкімшілер де көрмейді. SMS оқу үшін: код экранда көрсетіледі.
+Пришлём на почту ссылку. Откройте её на этом устройстве — сайт попросит придумать новый пароль.|We'll email you a link. Open it on this device — the site will ask you for a new password.|Поштаға сілтеме жібереміз. Оны осы құрылғыда ашыңыз — сайт жаңа құпиясөз ойлап табуды сұрайды.
+Отправить ссылку|Send link|Сілтеме жіберу
+Письмо отправлено — проверьте почту и папку «Спам»|Email sent — check your inbox and the Spam folder|Хат жіберілді — поштаны және «Спам» қалтасын тексеріңіз
+Сохранить и войти|Save and sign in|Сақтап, кіру
+Пароль изменён. Добро пожаловать, {n}!|Password changed. Welcome, {n}!|Құпиясөз өзгертілді. Қош келдіңіз, {n}!
+Ссылка недействительна или устарела — запросите новую|The link is invalid or has expired — request a new one|Сілтеме жарамсыз немесе ескірген — жаңасын сұраңыз
+Почта подтверждена — войдите с паролем|Email confirmed — sign in with your password|Пошта расталды — құпиясөзбен кіріңіз
+База данных|Database|Дерекқор
+Загружаем базу пользователей…|Loading the user database…|Пайдаланушылар дерекқоры жүктелуде…
+Нет доступа: войдите под аккаунтом администратора.|No access: sign in with an administrator account.|Қолжетімділік жоқ: әкімші аккаунтымен кіріңіз.
+админ|admin|әкімші
+почта не подтверждена|email not confirmed|пошта расталмаған
+без пароля|no password|құпиясөзсіз
+Удалить {n}|Delete {n}|{n} жою
+Никого не нашли|Nobody found|Ешкім табылмады
+Пока никто не зарегистрировался|Nobody has signed up yet|Әзірге ешкім тіркелмеді
+Supabase не подключён: показаны аккаунты только этого браузера. Подключение — в js/config.js.|Supabase isn't connected: only accounts from this browser are shown. Connect it in js/config.js.|Supabase қосылмаған: тек осы браузердегі аккаунттар көрсетілген. Қосу — js/config.js файлында.
+Supabase · PostgreSQL · таблица public.profiles. Доступ проверяет сама база.|Supabase · PostgreSQL · table public.profiles. Access is checked by the database itself.|Supabase · PostgreSQL · public.profiles кестесі. Қолжетімділікті дерекқордың өзі тексереді.
+Обновить|Refresh|Жаңарту
+Всего|Total|Барлығы
+Сегодня|Today|Бүгін
+Поиск|Search|Іздеу
+Поиск по нику, почте, телефону или ID|Search by nickname, email, phone or ID|Лақап ат, пошта, телефон немесе ID бойынша іздеу
+Почта / телефон|Email / phone|Пошта / телефон
+Последний вход|Last sign-in|Соңғы кіру
+Действия|Actions|Әрекеттер
+В учебном режиме пароль хранится как SHA-256 в этом браузере.|In demo mode the password is stored as SHA-256 in this browser.|Оқу режимінде құпиясөз осы браузерде SHA-256 түрінде сақталады.
+Пароль хранится только как хеш bcrypt. В таблице видно лишь его начало — алгоритм и сложность; сам хеш и тем более пароль не выводятся никому.|Passwords are stored only as bcrypt hashes. The table shows just the beginning — the algorithm and cost; the hash itself, let alone the password, is never shown to anyone.|Құпиясөз тек bcrypt хеші түрінде сақталады. Кестеде тек оның басы — алгоритм мен күрделілігі көрінеді; хештің өзі, ал құпиясөз мүлдем ешкімге көрсетілмейді.
+Удалить пользователя?|Delete this user?|Пайдаланушыны жою керек пе?
+Аккаунт «{n}» будет удалён из базы вместе с профилем. Отменить это нельзя.|The account “{n}” will be deleted from the database together with its profile. This can't be undone.|«{n}» аккаунты профилімен бірге дерекқордан жойылады. Мұны қайтару мүмкін емес.
+Пользователь удалён|User deleted|Пайдаланушы жойылды
+Не удалось удалить — попробуйте позже|Couldn't delete — try again later|Жою мүмкін болмады — кейінірек көріңіз
+База обновлена|Database refreshed|Дерекқор жаңартылды
+Таблица сохранена|Table saved|Кесте сақталды
 `;

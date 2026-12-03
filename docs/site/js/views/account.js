@@ -7,6 +7,7 @@ import { slab } from './home.js';
 import { app, go, afterLogin, avatar, celebrate } from '../app.js';
 import { speak } from '../ai.js';
 import { drawCert, saveCert, downloadsAvailable } from '../cert.js';
+import { adminPanel } from './admin.js';
 
 const cjk = id => id === 'ja' || id === 'zh';
 const mini = c => { const l = langById(c.lang); return `<span class="mini-slab flagged" style="--sc:${l.color};--sink:${l.ink}" aria-hidden="true">${flag(l.id)}</span>`; };
@@ -45,7 +46,7 @@ export function renderAuth(main) {
         <div class="or">${t('или')}</div>
         <button class="btn lg block gbtn" type="button" id="gBtn"><span class="g" aria-hidden="true">G</span>${t('Продолжить с Google')}</button>
         <p class="small" style="text-align:center">${reg ? t('Уже есть аккаунт?') : t('Нет аккаунта?')} <button class="linkbtn" type="button" id="swap">${reg ? t('Войти') : t('Зарегистрироваться')}</button></p>
-        ${demoNote(t('Учебная версия: SMS и письма не отправляются — код подтверждения показывается на экране. Пароль хранится только в этом браузере в виде хеша.'))}
+        ${demoNote(st.cloud.kind === 'local' ? t('Учебная версия: SMS и письма не отправляются — код подтверждения показывается на экране. Пароль хранится только в этом браузере в виде хеша.') : t('Аккаунт сохраняется в базе пользователей LinguaHub. Пароль хранится как хеш bcrypt — его не видят даже администраторы. SMS учебные: код показывается на экране.'))}
       </div></section>`;
     $$('[data-t]', main).forEach(b => b.onclick = () => { authTab = b.dataset.t; draw(); });
     $('#swap').onclick = () => { authMode = reg ? 'login' : 'register'; draw(); };
@@ -55,15 +56,17 @@ export function renderAuth(main) {
       $('#forgot') && ($('#forgot').onclick = forgotFlow);
       $('#authForm').onsubmit = async e => {
         e.preventDefault(); err.textContent = '';
-        try {
-          if (reg) await st.registerEmail($('#aEmail').value, $('#aPass').value, $('#aNick').value);
-          else await st.loginEmail($('#aEmail').value, $('#aPass').value);
-          toast(t('Добро пожаловать, {n}!', { n: st.me().nick })); afterLogin();
-        } catch (x) { fail(err, x); }
+        await busy(e.submitter || $('#authForm button[type=submit]'), async () => {
+          try {
+            if (reg) await st.registerEmail($('#aEmail').value, $('#aPass').value, $('#aNick').value);
+            else await st.loginEmail($('#aEmail').value, $('#aPass').value);
+            toast(t('Добро пожаловать, {n}!', { n: st.me().nick })); afterLogin();
+          } catch (x) { fail(err, x); }
+        });
       };
     } else {
       let phone = null;
-      $('#authForm').onsubmit = e => {
+      $('#authForm').onsubmit = async e => {
         e.preventDefault(); err.textContent = '';
         try {
           if (!phone) {
@@ -77,7 +80,7 @@ export function renderAuth(main) {
             $('#aCode').focus();
             return;
           }
-          st.loginPhone(phone, $('#aCode').value, $('#aNick2').value);
+          await busy($('#phoneBtn'), () => st.loginPhone(phone, $('#aCode').value, $('#aNick2').value));
           toast(t('Добро пожаловать, {n}!', { n: st.me().nick })); afterLogin();
         } catch (x) { fail(err, x); }
       };
@@ -96,15 +99,56 @@ function googleFlow() {
     onMount(m, close) {
       const mail = $('#gMail', m);
       mail.oninput = () => { $('#gNickRow', m).hidden = !/@gmail\.com$/i.test(mail.value.trim()) || st.googleExists(mail.value); };
-      $('#gForm', m).onsubmit = e => {
+      $('#gForm', m).onsubmit = async e => {
         e.preventDefault();
-        try { st.loginGoogle(mail.value, $('#gNick', m).value); close(); toast(t('Добро пожаловать, {n}!', { n: st.me().nick })); afterLogin(); }
+        try { await busy($('#gForm button[type=submit]', m), () => st.loginGoogle(mail.value, $('#gNick', m).value)); close(); toast(t('Добро пожаловать, {n}!', { n: st.me().nick })); afterLogin(); }
         catch (x) { fail($('#gErr', m), x); }
       };
     },
   });
 }
+/* кнопка «думает», пока идёт запрос к базе: второй клик не отправит форму ещё раз */
+async function busy(btn, fn) {
+  if (btn && btn.disabled) return;
+  if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+  try { return await fn(); }
+  finally { if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); } }
+}
+/* с базой Supabase: настоящее письмо со ссылкой; ссылка вернёт на сайт, и там задаётся новый пароль */
+function cloudForgotFlow() {
+  modal({
+    title: t('Восстановление пароля'), body: `<form class="stack" id="fForm" novalidate>
+      <p class="mut small">${t('Пришлём на почту ссылку. Откройте её на этом устройстве — сайт попросит придумать новый пароль.')}</p>
+      <label class="field"><span>${t('Почта аккаунта')}</span><input class="input" id="fMail" type="email" autocomplete="email"></label>
+      <p class="err-text" id="fErr" role="alert"></p>
+      <button class="btn primary lg block" type="submit" id="fBtn">${t('Отправить ссылку')}</button></form>`,
+    onMount(m, close) {
+      $('#fForm', m).onsubmit = async e => {
+        e.preventDefault(); const err = $('#fErr', m); err.textContent = '';
+        try { await busy($('#fBtn', m), () => st.cloudReset($('#fMail', m).value)); close(); toast(t('Письмо отправлено — проверьте почту и папку «Спам»'), 'info', 7000); }
+        catch (x) { fail(err, x); }
+      };
+    },
+  });
+}
+export function newPasswordFlow() {
+  modal({
+    title: t('Новый пароль'), body: `<form class="stack" id="npForm" novalidate>
+      <label class="field"><span>${t('Новый пароль')}</span><input class="input" id="npPass" type="password" autocomplete="new-password" placeholder="${t('Минимум 6 символов')}"></label>
+      <p class="err-text" id="npErr" role="alert"></p>
+      <button class="btn primary lg block" type="submit" id="npBtn">${t('Сохранить и войти')}</button></form>`,
+    onMount(m, close) {
+      $('#npPass', m).focus();
+      $('#npForm', m).onsubmit = async e => {
+        e.preventDefault(); const err = $('#npErr', m); err.textContent = '';
+        try { await busy($('#npBtn', m), () => st.finishReset($('#npPass', m).value)); close(); toast(t('Пароль изменён. Добро пожаловать, {n}!', { n: st.me().nick })); go('#cabinet'); }
+        catch (x) { fail(err, x); }
+      };
+    },
+  });
+}
 function forgotFlow() {
+  if (st.cloud.kind !== 'local') { cloudForgotFlow(); return; }
   modal({
     title: t('Восстановление пароля'), body: `<form class="stack" id="fForm" novalidate>
       <label class="field"><span>${t('Почта аккаунта')}</span><input class="input" id="fMail" type="email" autocomplete="email"></label>
@@ -203,6 +247,8 @@ export function renderCabinet(main) {
     const a = st.me(); if (!a) { go('#auth'); return; }
     const un = st.unread(a);
     const tabs = [['profile', 'user', 'Профиль'], ['balance', 'wallet', 'Баланс'], ['inbox', 'inbox', 'Входящие'], ['courses', 'history', 'Мои курсы'], ['settings', 'gear', 'Настройки']];
+    if (st.cloud.admin) tabs.push(['admin', 'db', 'База данных']);
+    else if (cabTab === 'admin') cabTab = 'profile';
     main.innerHTML = `<section class="page"><div class="wrap">
       <div class="page-head"><h1 class="h1">${t('Личный кабинет')}</h1></div>
       <div class="cab">
@@ -219,6 +265,7 @@ export function renderCabinet(main) {
 }
 function cabBody(a) {
   const sv = st.streakView(a);
+  if (cabTab === 'admin') return '<div id="adminBox" class="stack"></div>';
   if (cabTab === 'profile') {
     const wait = st.nickWait(a);
     return `<div class="stack">
@@ -277,6 +324,7 @@ function cabBody(a) {
 }
 function bindCab(main, a, draw) {
   const on = (id, fn) => { const el = $(id, main); if (el) el.onclick = fn; };
+  if (cabTab === 'admin') { adminPanel($('#adminBox', main)); return; }
   const ava = $('#avaIn', main);
   if (ava) ava.onchange = () => {
     const f = ava.files[0]; if (!f) return;
@@ -292,7 +340,7 @@ function bindCab(main, a, draw) {
     img.src = u;
   };
   on('#avaDel', () => { st.setAvatar(''); draw(); });
-  on('#nickSave', () => { try { st.setNick($('#nickIn', main).value); toast(t('Ник сохранён')); draw(); } catch (e) { $('#nickErr', main).textContent = e.message; } });
+  on('#nickSave', () => busy($('#nickSave', main), async () => { try { await st.setNick($('#nickIn', main).value); toast(t('Ник сохранён')); draw(); } catch (e) { $('#nickErr', main).textContent = e.message; } }));
   $$('[data-change]', main).forEach(b => b.onclick = () => contactFlow(b.dataset.change, draw));
   on('#topUp', () => topUpFlow());
   $$('[data-copy]', main).forEach(b => b.onclick = () => copy(b.dataset.copy));

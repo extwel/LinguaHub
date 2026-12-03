@@ -131,7 +131,9 @@ export async function pdfBlob(cv) {
 export async function downloadsAvailable() { return isLocal() || !!(await cap('downloads')); }
 export async function saveCert(cv, kind, base) {
   const blob = kind === 'pdf' ? await pdfBlob(cv) : await toBlob(cv, 'image/png');
-  const filename = `${base}.${kind}`;
+  return saveBlob(blob, `${base}.${kind}`, t('Сертификат сохранён'));
+}
+export async function saveBlob(blob, filename, okText) {
   if (isLocal()) {
     const u = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove();
@@ -141,7 +143,7 @@ export async function saveCert(cv, kind, base) {
   }
   const DL = await cap('downloads');
   if (!DL) { toast(t('В этом окне скачивание недоступно — откройте страницу в браузере'), 'info'); return; }
-  try { await DL.save({ filename, data: blob }); toast(t('Сертификат сохранён')); }
+  try { await DL.save({ filename, data: blob }); toast(okText || t('Файл сохранён: {f}', { f: filename })); }
   catch (e) {
     const c = e && e.code;
     if (c === 'declined') toast(t('Скачивание отменено'), 'info');

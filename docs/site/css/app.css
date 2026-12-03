@@ -462,6 +462,19 @@ main { min-height: 100svh; }
 .lb tr.me td { background: color-mix(in srgb, var(--kk) 14%, transparent); font-weight: 700; }
 .lb .place { width: 40px; font: 800 16px var(--display); }
 .lb tr:nth-child(1) .place { color: var(--zh); }
+/* вкладка «База данных» */
+.adm-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; }
+.lb.adm { font-size: 14px; min-width: 860px; }
+.lb.adm th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); background: var(--glass2); position: sticky; top: 0; }
+.lb.adm td { vertical-align: top; }
+.lb.adm td:first-child, .lb.adm th:first-child { padding-left: 14px; }
+.lb.adm .ibtn { width: 36px; height: 36px; color: var(--mut); }
+.lb.adm .ibtn:hover { color: var(--err); }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+.nowrap { white-space: nowrap; }
+.adm-chip { font-size: 11px; padding: 2px 8px; vertical-align: 1px; }
+.adm-facts { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.h3 .ic { vertical-align: -.15em; }
 .prize { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--zh) 22%, transparent); color: var(--zh); white-space: nowrap; }
 
 /* ---------- Speaking / Writing ---------- */
