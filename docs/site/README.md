@@ -41,6 +41,7 @@ https://claude.ai/artifact/CM8t2kmDq7bAnLRyYhWyDx
 | `js/stage.js` | Первый экран: слово LinguaHub среди звёзд, курсор-фонарик в тёмной теме (WebGL) |
 | `js/cert.js` | Сертификат на canvas (круги, лента CERTIFICATE, программа курса, подписи, печать), PNG и PDF |
 | `img/` | Аватары помощников (кадры из аниме, только для учебного проекта) и флаг Казахстана `flag-kz.svg` (Wikimedia Commons, общественное достояние) |
+| `js/words5/` | Словари «Пятибуквицы»: какие слова из 5 букв принимаются (источники — в `js/words5/README.md`) |
 | `js/views/*.js` | Страницы: главная, каталог и курс, вход и кабинет, игры, Speaking и Writing; `admin.js` — вкладка «База данных» |
 | `supabase/schema.sql` | Таблицы, права и функции базы пользователей (выполнить один раз в SQL Editor) |
 | `supabase/admins.sql` | Назначение администраторов extwel и Aniyar1 по их почтам |

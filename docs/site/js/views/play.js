@@ -30,11 +30,20 @@ export function renderGame(main) {
     else leaders(body);
   };
   draw();
-  app.cleanup.push(stopQuiz, () => removeEventListener('keydown', wKey));
+  app.cleanup.push(stopQuiz, () => removeEventListener('keydown', wKey), () => removeEventListener('keydown', qKey));
 }
 
 /* ---------------- Пятибуквица ---------------- */
 let W = null, wKey = () => {};
+/* словарь допустимых слов из 5 букв (js/words5/*.js) грузится один раз, когда понадобится:
+   попытка засчитывается, только если такое слово есть в словаре */
+const DICT5 = {};
+function dict5(lang) {
+  if (!DICT5[lang]) DICT5[lang] = import(`../words5/${lang}.js`)
+    .then(m => new Set(m.default.split(' ')))
+    .catch(e => { delete DICT5[lang]; throw e; });
+  return DICT5[lang];
+}
 function newWord() {
   const list = W5[wLang], seen = new Set(st.seenWords(wLang));
   const fresh = list.filter(([w]) => !seen.has(w));
@@ -49,6 +58,7 @@ function score(guess, word) {
 }
 function wordle(body) {
   if (!W || W.lang !== wLang) newWord();
+  dict5(wLang).catch(() => {});   // заранее, чтобы первая попытка не ждала загрузки
   const L = langById(wLang);
   const paint = (shakeRow = -1, revealRow = -1) => {
     const rows = [];
@@ -64,7 +74,7 @@ function wordle(body) {
     body.innerHTML = `<div class="two wgame">
       <section class="panel stack">
         <div class="row between"><div class="seg" role="tablist" aria-label="${t('Язык')}">${['en', 'ru', 'kk'].map(id => `<button type="button" role="tab" aria-selected="${wLang === id}" data-wl="${id}">${esc(langById(id).name)}</button>`).join('')}</div>
-          <button class="btn sm" type="button" id="wNew">${icon('refresh')}${t('Новое слово')}</button></div>
+          <button class="btn sm" type="button" id="wNew" title="${esc(t('Новое слово, попытки обнуляются'))}">${icon('refresh')}${t('Заново')}</button></div>
         <div class="board" role="grid" aria-label="${t('Поле Пятибуквицы')}">${rows.join('')}</div>
         <div id="wMsg" aria-live="polite" style="text-align:center;min-height:28px"></div>
         <div class="kb" aria-label="${t('Клавиатура')}">${KB[wLang].map((row, i) => `<div class="kr">${i === last ? `<button type="button" class="wide" data-k="enter" aria-label="Enter">Enter</button>` : ''}${[...row].map(ch => `<button type="button" data-k="${ch}" class="${W.keys[ch] || ''}" aria-label="${ch}">${ch}</button>`).join('')}${i === last ? `<button type="button" class="wide" data-k="back" aria-label="${t('Стереть')}">⌫</button>` : ''}</div>`).join('')}</div>
@@ -76,7 +86,7 @@ function wordle(body) {
         <p class="mut small">${t('Очки за победу: с 1-й попытки {a}, со 2-й {b} … с 6-й {c}. В словаре {n} слов, недавние не повторяются. После игры вы узнаёте перевод.', { a: WIN_PTS[0], b: WIN_PTS[1], c: WIN_PTS[5], n: W5[wLang].length })}</p>
         ${st.me() ? '' : `<p class="small">${t('Чтобы очки попали в таблицу лидеров,')} <a href="#auth">${t('войдите')}</a>.</p>`}
       </aside></div>`;
-    $$('[data-wl]', body).forEach(b => b.onclick = () => { wLang = b.dataset.wl; newWord(); paint(); });
+    $$('[data-wl]', body).forEach(b => b.onclick = () => { wLang = b.dataset.wl; newWord(); dict5(wLang).catch(() => {}); paint(); });
     $('#wNew', body).onclick = () => { newWord(); paint(); };
     $$('[data-k]', body).forEach(b => b.onclick = () => press(b.dataset.k));
     if (W.over) finishMsg();
@@ -85,28 +95,42 @@ function wordle(body) {
   const trLabel = () => { const lg = W5_TR[W.lang]; return lg === LANG ? t('перевод') : `${t('перевод')} (${lg.toUpperCase()})`; };
   const finishMsg = () => msg(`${W.win ? `<b>${t('Угадали!')}</b> +${W.pts} ${pl(W.pts, 'point')}` : `<b>${t('Слово')}: ${esc(W.word)}</b>`} · ${trLabel()}: <b>${esc(W.tr)}</b>`);
   const press = k => {
-    if (W.over) return;
+    if (W.over || W.checking) return;
     if (k === 'back') { W.cur = [...W.cur].slice(0, -1).join(''); paint(); return; }
     if (k === 'enter') {
       if ([...W.cur].length < 5) { paint(W.rows.length); msg(t('Нужно 5 букв'), 'mut'); return; }
       if (!st.me()) { gate(() => {}, t('чтобы играть на очки')); return; }
-      const s = score(W.cur, W.word);
-      W.rows.push({ g: W.cur, s });
-      [...W.cur].forEach((ch, i) => { const v = s[i], prev = W.keys[ch]; if (v === 'g' || (v === 'y' && prev !== 'g') || (!prev)) W.keys[ch] = v; });
-      const row = W.rows.length - 1;
-      if (W.cur === W.word) { W.over = W.win = true; W.pts = WIN_PTS[row]; }
-      else if (W.rows.length === 6) W.over = true;
-      W.cur = '';
-      paint(-1, row);
-      if (W.over) {
-        st.markSeen(W.lang, W.word);
-        if (W.win) st.addPoints(W.pts);
-        celebrate(st.activity());
-        setTimeout(finishMsg, 700);
-      }
+      const game = W;
+      game.checking = true;
+      dict5(game.lang).then(words => {
+        game.checking = false;
+        // пока грузился словарь, начали другую игру или страницу перерисовали — попытку не засчитываем
+        if (W !== game || !body.isConnected) return;
+        if (!words.has(W.cur)) { paint(W.rows.length); msg(t('Такого слова нет в словаре'), 'err-text'); return; }
+        commit();
+      }, () => {
+        game.checking = false;
+        if (W === game && body.isConnected) msg(t('Словарь не загрузился — обновите страницу'), 'err-text');
+      });
       return;
     }
     if ([...W.cur].length < 5 && KB[wLang].join('').includes(k)) { W.cur += k; paint(); }
+  };
+  const commit = () => {
+    const s = score(W.cur, W.word);
+    W.rows.push({ g: W.cur, s });
+    [...W.cur].forEach((ch, i) => { const v = s[i], prev = W.keys[ch]; if (v === 'g' || (v === 'y' && prev !== 'g') || (!prev)) W.keys[ch] = v; });
+    const row = W.rows.length - 1;
+    if (W.cur === W.word) { W.over = W.win = true; W.pts = WIN_PTS[row]; }
+    else if (W.rows.length === 6) W.over = true;
+    W.cur = '';
+    paint(-1, row);
+    if (W.over) {
+      st.markSeen(W.lang, W.word);
+      if (W.win) st.addPoints(W.pts);
+      celebrate(st.activity());
+      setTimeout(finishMsg, 700);
+    }
   };
   removeEventListener('keydown', wKey);
   wKey = e => {
@@ -120,15 +144,21 @@ function wordle(body) {
 }
 
 /* ---------------- Молния: 40 секунд, слова выбранного уровня ---------------- */
-let Q = null, qTimer = 0;
+let Q = null, qTimer = 0, qKey = () => {};
+/* текущий экран игры: после смены языка или вкладки страница рисуется заново,
+   и таймер с отложенными ответами должны обращаться уже к новому экрану */
+let qView = null;
 function stopQuiz() { clearInterval(qTimer); qTimer = 0; }
+/* Вопрос хранит записи словаря, а не готовый текст: перевод вариантов берётся
+   на языке интерфейса в момент показа, поэтому при смене языка варианты переводятся сразу.
+   Если язык игры совпадает с языком интерфейса, meaning() даёт русский перевод (для русских слов — английский). */
 function question(lang, level, prev) {
   const list = VOCAB[lang][level];
   let e = pick(list);
   if (prev && e.w === prev && list.length > 1) e = pick(list.filter(x => x.w !== prev));
-  const m = meaning(e, lang);
-  const others = shuffle(list.filter(x => x !== e).map(x => meaning(x, lang))).filter((x, i, arr) => x !== m && arr.indexOf(x) === i).slice(0, 3);
-  return { w: e.w, r: e.r, m, opts: shuffle([m, ...others]) };
+  const m = meaning(e, lang), seen = new Set([m]);
+  const others = shuffle(list.filter(x => x !== e)).filter(x => { const v = meaning(x, lang); if (seen.has(v)) return false; seen.add(v); return true; }).slice(0, 3);
+  return { e, opts: shuffle([e, ...others]) };
 }
 function quiz(body) {
   const L = langById(qLang);
@@ -145,47 +175,72 @@ function quiz(body) {
     $$('[data-qv]', body).forEach(b => b.onclick = () => { qLevel = b.dataset.qv; quiz(body); });
     $('#qGo', body).onclick = () => gate(start, t('чтобы играть на очки'));
   };
+  const run = () => {
+    stopQuiz();
+    qTimer = setInterval(() => {
+      if (!Q) return stopQuiz();
+      Q.left--;
+      const tm = $('#qTime');
+      if (tm) { tm.style.width = (Q.left / QUIZ_SEC * 100) + '%'; $('#qSec').textContent = Q.left; }
+      if (Q.left <= 0) qView.end();
+    }, 1000);
+  };
   const start = () => {
     Q = { lang: qLang, level: qLevel, left: QUIZ_SEC, pts: 0, combo: 0, right: 0, total: 0, q: question(qLang, qLevel), lock: false };
-    stopQuiz();
-    qTimer = setInterval(() => { Q.left--; const tm = $('#qTime'); if (tm) { tm.style.width = (Q.left / QUIZ_SEC * 100) + '%'; $('#qSec').textContent = Q.left; } if (Q.left <= 0) end(); }, 1000);
+    run();
     paint();
   };
+  /* «Назад»: игра прерывается, очки за неё не начисляются, снова выбор языка и уровня */
+  const back = () => { stopQuiz(); Q = null; intro(); };
+  const label = x => meaning(x, Q.lang);
   const paint = () => {
     const c = Q.lang === 'ja' || Q.lang === 'zh';
     body.innerHTML = `<section class="panel quiz" aria-live="polite">
       <div class="row between" style="width:min(100%,560px)"><span class="chip">${icon('clock')} <span id="qSec">${Q.left}</span> ${t('с')}</span><span class="chip">${Q.level}</span><span class="chip">${icon('bolt')} ${Q.pts} ${pl(Q.pts, 'point')}${Q.combo >= 2 ? ` · ${t('серия')} ${Q.combo}` : ''}</span></div>
       <div class="timer" aria-hidden="true"><i id="qTime" style="width:${Q.left / QUIZ_SEC * 100}%"></i></div>
-      <div class="qword ${c ? 'cjk' : ''}" lang="${langById(Q.lang).tts}">${esc(Q.q.w)}</div>
-      ${Q.q.r ? `<div class="mut">${esc(Q.q.r)}</div>` : ''}
-      <div class="opts">${Q.q.opts.map((o, i) => `<button type="button" data-o="${i}"><span class="tiny">${i + 1}</span> ${esc(o)}</button>`).join('')}</div></section>`;
+      <div class="qword ${c ? 'cjk' : ''}" lang="${langById(Q.lang).tts}">${esc(Q.q.e.w)}</div>
+      ${Q.q.e.r ? `<div class="mut">${esc(Q.q.e.r)}</div>` : ''}
+      <div class="opts">${Q.q.opts.map((o, i) => `<button type="button" data-o="${i}"><span class="tiny">${i + 1}</span> ${esc(label(o))}</button>`).join('')}</div>
+      <div class="row quiz-ctl"><button class="btn sm" type="button" id="qBack">${icon('back')}${t('Назад')}</button><button class="btn sm" type="button" id="qRestart" title="${esc(t('Новая игра: время и очки обнуляются'))}">${icon('refresh')}${t('Заново')}</button></div></section>`;
     $$('[data-o]', body).forEach(b => b.onclick = () => answer(Number(b.dataset.o)));
+    $('#qBack', body).onclick = back;
+    $('#qRestart', body).onclick = start;
   };
   const answer = i => {
     if (!Q || Q.lock || Q.left <= 0) return;
     Q.lock = true; Q.total++;
-    const ok = Q.q.opts[i] === Q.q.m;
+    const right = Q.q.opts.findIndex(o => o === Q.q.e);
+    // после смены языка у двух вариантов может совпасть перевод — такой ответ тоже верный
+    const ok = i === right || label(Q.q.opts[i]) === label(Q.q.e);
     const btns = $$('[data-o]', body);
     btns[i].classList.add(ok ? 'ok' : 'bad');
-    if (!ok) btns[Q.q.opts.indexOf(Q.q.m)].classList.add('ok');
+    if (!ok) btns[right].classList.add('ok');
     if (ok) { Q.right++; Q.combo++; Q.pts += 10 + (Q.combo % 3 === 0 ? 5 : 0); } else Q.combo = 0;
-    setTimeout(() => { if (!Q || Q.left <= 0) return; Q.q = question(Q.lang, Q.level, Q.q.w); Q.lock = false; paint(); }, ok ? 350 : 900);
+    const game = Q;
+    setTimeout(() => {
+      if (Q !== game || Q.left <= 0) return;   // игру уже закончили, прервали или начали заново
+      Q.q = question(Q.lang, Q.level, Q.q.e.w); Q.lock = false; qView.paint();
+    }, ok ? 350 : 900);
   };
   const end = () => {
     stopQuiz();
     const r = Q; Q = null;
+    if (!r) return;
     if (r.pts > 0) st.addPoints(r.pts);
     celebrate(st.activity());
     body.innerHTML = `<section class="panel quiz"><h2 class="h2">${t('Время вышло!')}</h2>
       <p class="lead">${t('Верно {a} из {b}. Вы заработали {p}.', { a: r.right, b: r.total, p: `<b style="color:var(--ink)">${r.pts}</b> ${pl(r.pts, 'point')}` })}</p>
-      <div class="row"><button class="btn primary" type="button" id="qAgain">${icon('refresh')}${t('Ещё раз')}</button><button class="btn" type="button" id="qLb">${icon('trophy')}${t('Таблица лидеров')}</button></div></section>`;
+      <div class="row" style="justify-content:center"><button class="btn primary" type="button" id="qAgain">${icon('refresh')}${t('Ещё раз')}</button><button class="btn" type="button" id="qBack">${icon('back')}${t('Назад')}</button><button class="btn" type="button" id="qLb">${icon('trophy')}${t('Таблица лидеров')}</button></div></section>`;
     $('#qAgain', body).onclick = () => gate(start);
+    $('#qBack', body).onclick = back;
     $('#qLb', body).onclick = () => { tab = 'leaders'; renderGame(document.querySelector('#main')); };
   };
-  const qKey = e => { if (Q && tab === 'quiz' && /^[1-4]$/.test(e.key)) answer(Number(e.key) - 1); };
+  qView = { paint, end };
+  removeEventListener('keydown', qKey);
+  qKey = e => { if (Q && tab === 'quiz' && !document.querySelector('.mback') && /^[1-4]$/.test(e.key)) answer(Number(e.key) - 1); };
   addEventListener('keydown', qKey);
-  app.cleanup.push(() => removeEventListener('keydown', qKey));
-  if (Q && Q.left > 0) paint(); else intro();
+  /* вернулись к начатой игре (сменили язык сайта или вкладку): продолжаем с того же места */
+  if (Q && Q.left > 0) { run(); paint(); } else intro();
 }
 
 /* ---------------- таблица лидеров ---------------- */

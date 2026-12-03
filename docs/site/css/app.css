@@ -454,6 +454,7 @@ main { min-height: 100svh; }
 .opts button { min-height: 58px; border-radius: 16px; border: 1.5px solid var(--line2); background: var(--bg2); font-weight: 600; font-size: 16px; cursor: pointer; padding: 8px 12px; }
 .opts button.ok { background: var(--ok); color: #03241a; border-color: transparent; }
 .opts button.bad { background: var(--err); color: #fff; border-color: transparent; }
+.quiz-ctl { justify-content: center; gap: 10px; margin-top: 4px; }
 .timer { height: 6px; width: min(100%, 560px); border-radius: 3px; background: var(--glass2); overflow: hidden; }
 .timer i { display: block; height: 100%; background: var(--zh); transition: width 1s linear; }
 .lb { width: 100%; border-collapse: collapse; }

@@ -629,4 +629,10 @@ Supabase · PostgreSQL · таблица public.profiles. Доступ пров�
 Не удалось удалить — попробуйте позже|Couldn't delete — try again later|Жою мүмкін болмады — кейінірек көріңіз
 База обновлена|Database refreshed|Дерекқор жаңартылды
 Таблица сохранена|Table saved|Кесте сақталды
+# --- игры: словарь Пятибуквицы, кнопки Назад и Заново ---
+Заново|Restart|Қайта бастау
+Новое слово, попытки обнуляются|New word, attempts are reset|Жаңа сөз, әрекеттер нөлденеді
+Такого слова нет в словаре|There's no such word in the dictionary|Сөздікте мұндай сөз жоқ
+Словарь не загрузился — обновите страницу|The dictionary didn't load — refresh the page|Сөздік жүктелмеді — бетті жаңартыңыз
+Новая игра: время и очки обнуляются|New game: time and points are reset|Жаңа ойын: уақыт пен ұпай нөлденеді
 `;
