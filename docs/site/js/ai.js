@@ -239,28 +239,115 @@ function localWriting(lang, text) {
 
 /* ---------------- голос: озвучка и диктовка ---------------- */
 let ttsRef, ttsLangs;
-let webVoice = {};   // голос браузера выбираем один раз на язык
 export async function speak(text, lang) {
   const L = langById(lang) || LANGS[0];
+  text = String(text || '').trim();
+  if (!text) return false;
   const tt = ttsRef === undefined ? (ttsRef = await cap('tts')) : ttsRef;
   if (tt) {
-    /* Всегда один и тот же голос; язык называем, только если платформа его знает, иначе она угадывает и меняет голос */
+    /* Язык называем всегда: без него платформа угадывает язык по ходу текста и может перейти на английский.
+       Казахского у платформы может не быть — тогда читаем русским произношением, оно ближе всего. */
     if (ttsLangs === undefined) ttsLangs = tt.languages ? await tt.languages().catch(() => null) : null;
+    const known = c => !ttsLangs || ttsLangs.includes(c);
     const opts = { voice: 'buttery', rate: 1 };
-    if (!ttsLangs || ttsLangs.includes(L.tts)) opts.language = L.tts;
+    if (known(L.tts)) opts.language = L.tts;
+    else if (L.id === 'kk' && known('ru')) opts.language = 'ru';
     try { await tt.speak(text, opts); return true; } catch (e) { if (e && e.code === 'not_granted') ttsRef = null; else return false; }
   }
-  if ('speechSynthesis' in window) {
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text); u.lang = L.speech; u.rate = .92;
-      if (!webVoice[L.id]) webVoice[L.id] = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(L.speech.slice(0, 2))) || null;
-      if (webVoice[L.id]) u.voice = webVoice[L.id];
-      speechSynthesis.speak(u);
-      return true;
-    } catch (e) { return false; }
+  return webSpeak(text, L);
+}
+
+/* ---- голос браузера (Safari, телефоны, зрители публичной ссылки) ----
+   В списке голосов macOS первыми по алфавиту идут шуточные («Albert» звучит хрипло, как простуженный),
+   поэтому голос выбирается по оценке: живые и нейросетевые выше, шуточные и роботизированные исключены. */
+const BAD_VOICE = /albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|\bfred\b|junior|ralph|kathy|princess|grandma|grandpa|\beddy\b|\bflo\b|\breed\b|rocko|sandy|shelley|espeak/i;
+const GOOD_VOICE = /natural|neural|premium|enhanced|siri|google|online|wavenet/i;
+const NICE_VOICE = {
+  en: /samantha|\bava\b|allison|susan|\bzoe\b|daniel|karen|moira|tessa|\baria\b|jenny|libby|sonia|\balex\b/i,
+  ru: /milena|yuri|katya|svetlana|dariya|dmitry|irina|pavel/i,
+  kk: /aigul|daulet/i,
+  zh: /tingting|ting-ting|meijia|lili|xiaoxiao|yunxi|huihui|yaoyao|kangkang/i,
+  ja: /kyoko|otoya|hattori|nanami|keita|ayumi|haruka|ichiro|o-ren/i,
+};
+const SPEECH = { en: 'en-US', ru: 'ru-RU', kk: 'kk-KZ', zh: 'zh-CN', ja: 'ja-JP' };
+let voicesReady = null, voiceCache = {};
+/* старый Safari не умеет addEventListener у speechSynthesis — тогда подписываемся через свойство */
+function onVoices(fn) {
+  try { speechSynthesis.addEventListener('voiceschanged', fn); }
+  catch (e) { const prev = speechSynthesis.onvoiceschanged; speechSynthesis.onvoiceschanged = ev => { if (prev) prev(ev); fn(ev); }; }
+}
+function loadVoices() {
+  if (voicesReady) return voicesReady;
+  voicesReady = new Promise(res => {
+    const have = () => speechSynthesis.getVoices();
+    if (have().length) return res(have());
+    let fired = false;
+    const done = () => { if (!fired) { fired = true; res(have()); } };
+    onVoices(done);
+    setTimeout(done, 1500);
+  });
+  onVoices(() => { voiceCache = {}; });
+  return voicesReady;
+}
+function pickVoice(voices, id) {
+  if (id in voiceCache) return voiceCache[id];
+  const want = SPEECH[id].toLowerCase(), base = want.slice(0, 2);
+  let best = null, top = 0;
+  for (const v of voices) {
+    const vl = (v.lang || '').toLowerCase().replace('_', '-');
+    if (!vl.startsWith(base) || BAD_VOICE.test(v.name)) continue;
+    let s = 1;
+    if (vl === want) s += 2;
+    if (GOOD_VOICE.test(v.name)) s += 4;
+    if (NICE_VOICE[id] && NICE_VOICE[id].test(v.name)) s += 3;
+    if (id === 'zh' && /hk|tw|yue|cantonese/i.test(vl + v.name)) s -= 2;   // для путунхуа нужен материковый голос
+    if (s > top) { top = s; best = v; }
   }
-  return false;
+  return (voiceCache[id] = best);
+}
+/* казахский русским голосом: особые буквы заменяем ближайшими по звучанию, иначе голос их пропускает */
+const KK_TO_RU = { ә: 'э', ғ: 'г', қ: 'к', ң: 'н', ө: 'ё', ұ: 'у', ү: 'ю', һ: 'х', і: 'и', Ә: 'Э', Ғ: 'Г', Қ: 'К', Ң: 'Н', Ө: 'Ё', Ұ: 'У', Ү: 'Ю', Һ: 'Х', І: 'И' };
+/* длинный текст режем по предложениям: Chrome обрывает фразу длиннее ~15 секунд */
+function chunks(text) {
+  const parts = text.match(/[^.!?。！？…\n]+[.!?。！？…]*\s*/g) || [text];
+  const out = [];
+  for (const p of parts) {
+    if (out.length && (out[out.length - 1] + p).length < 180) out[out.length - 1] += p;
+    else out.push(p);
+  }
+  return out.map(s => s.trim()).filter(Boolean);
+}
+async function webSpeak(text, L) {
+  if (!('speechSynthesis' in window)) return false;
+  try {
+    const voices = await loadVoices();
+    let voice = pickVoice(voices, L.id), lang = SPEECH[L.id];
+    if (!voice && L.id === 'kk') {
+      voice = pickVoice(voices, 'ru');
+      if (voice) { lang = 'ru-RU'; text = text.replace(/[әғқңөұүһіӘҒҚҢӨҰҮҺІ]/g, c => KK_TO_RU[c]); }
+    }
+    /* подходящего голоса нет — не даём системе читать текст чужим голосом */
+    if (!voice && voices.length) return false;
+    speechSynthesis.cancel();
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    for (const part of chunks(text)) {
+      const u = new SpeechSynthesisUtterance(part);
+      u.lang = lang; u.rate = .95; u.pitch = 1;
+      if (voice) u.voice = voice;
+      speechSynthesis.speak(u);
+    }
+    return true;
+  } catch (e) { return false; }
+}
+/* iPhone и Safari озвучивают только после касания: «будим» голос на первом нажатии,
+   чтобы ответ собеседника в Speaking мог прозвучать сам, когда придёт */
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  const unlock = () => {
+    removeEventListener('pointerdown', unlock, true); removeEventListener('keydown', unlock, true);
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* нет голоса — не страшно */ }
+    loadVoices();
+  };
+  addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true);
 }
 export async function canSpeak() { return !!(await cap('tts')) || 'speechSynthesis' in window; }
 

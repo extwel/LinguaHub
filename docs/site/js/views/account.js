@@ -464,7 +464,7 @@ export function renderLearn(main, cid) {
     if (openN === null) openN = (c.lessons.find(x => !p.done.includes(x.n)) || c.lessons[0]).n;
     main.innerHTML = `<section class="page"><div class="wrap stack" style="gap:22px">
       <a class="back" href="#cabinet">${icon('back')}${t('Мои курсы')}</a>
-      <div class="learn-top">${mini(c)}<div class="stack" style="gap:6px;flex:1"><h1 class="h2">${esc(c.title)}</h1>
+      <div class="learn-top">${mini(c)}<div class="stack" style="gap:6px;flex:1 1 220px;min-width:0"><h1 class="h2">${esc(c.title)}</h1>
         <div class="bar" style="--bc:${l.color};max-width:420px" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${t('Пройдено {p}%', { p: pct })}"><i style="width:${pct}%"></i></div>
         <span class="tiny">${t('Пройдено {p}% · {d} из 5 уроков · сертификат на имя {n}', { p: pct, d: p.done.length, n: esc(p.certName) })}${p.cert ? '' : ` <button class="linkbtn" type="button" id="rename">${t('изменить')}</button>`}</span></div>
         ${p.cert ? `<a class="btn primary" href="#cert-${cid}">${icon('download')}${t('Сертификат')}</a>` : ''}</div>
