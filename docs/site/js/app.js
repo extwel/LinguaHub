@@ -6,7 +6,8 @@ import { CONTACTS, CITY_PHOTO } from './data.js';
 import { assistantReply, assistantHello } from './ai.js';
 import { renderHome } from './views/home.js';
 import { renderCourses, renderCourse } from './views/courses.js';
-import { renderAuth, renderCabinet, renderCart, renderCheckout, renderLearn, renderCert } from './views/account.js';
+import { renderAuth, renderCabinet, renderCart, renderCheckout, renderLearn, renderCert, newPasswordFlow } from './views/account.js';
+import { repo } from './users.js';
 import { renderGame } from './views/play.js';
 import { renderSpeaking, renderWriting } from './views/studio.js';
 
@@ -310,6 +311,19 @@ onLang(() => {
   drawNav(); drawTools(); drawFoot(); drawAssistantButton(); drawAssistant();
   render(true);
 });
+
+/* ---------------- ссылка из письма Supabase ----------------
+   Supabase возвращает на сайт с #access_token=…&type=recovery (задать новый пароль)
+   или type=signup (почта подтверждена). Это не маршрут сайта: разбираем и убираем из адреса. */
+(function authLink() {
+  const h = location.hash.slice(1);
+  if (!/(^|&)(access_token|error_description)=/.test(h)) return;
+  const p = new URLSearchParams(h);
+  history.replaceState(null, '', location.pathname + location.search + '#home');
+  if (p.get('error_description')) { setTimeout(() => toast(t('Ссылка недействительна или устарела — запросите новую'), 'err', 7000), 400); return; }
+  if (p.get('type') === 'recovery' && repo.kind !== 'local') { repo.adoptLink(p); setTimeout(newPasswordFlow, 400); }
+  else setTimeout(() => toast(t('Почта подтверждена — войдите с паролем'), 'info', 7000), 400);
+})();
 
 /* ---------------- запуск ---------------- */
 st.on(() => { drawTools(); });

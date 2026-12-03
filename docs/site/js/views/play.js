@@ -61,7 +61,7 @@ function wordle(body) {
       }).join('')}</div>`);
     }
     const last = KB[wLang].length - 1;
-    body.innerHTML = `<div class="two" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+    body.innerHTML = `<div class="two wgame">
       <section class="panel stack">
         <div class="row between"><div class="seg" role="tablist" aria-label="${t('Язык')}">${['en', 'ru', 'kk'].map(id => `<button type="button" role="tab" aria-selected="${wLang === id}" data-wl="${id}">${esc(langById(id).name)}</button>`).join('')}</div>
           <button class="btn sm" type="button" id="wNew">${icon('refresh')}${t('Новое слово')}</button></div>
